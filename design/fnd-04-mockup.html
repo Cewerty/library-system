@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>FND-04 · Дизайн-макет: каталог и кабинет читателя</title>
+  <title>FND-04 · Дизайн-макет: каталог, книга, вход, восстановление и кабинет читателя</title>
 
   <!-- daisyUI 5 + Tailwind CSS 4 через CDN (инструкция: https://daisyui.com/docs/cdn/) -->
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
@@ -75,6 +75,25 @@
       outline: 3px solid var(--focus-ring) !important;
       outline-offset: 2px !important;
       box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.18) !important;
+    }
+
+    /* Длинные названия, списки авторов и ошибки переносятся без горизонтального скролла */
+    .break-anywhere {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* Каркас интерактивного прототипа: сжимается от 390 до 1280 px без фиксированной ширины */
+    .demo-app {
+      border: 1px solid #cbd5e1;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 24px 50px -30px rgba(15, 23, 42, 0.35);
+    }
+
+    .demo-view {
+      min-height: 360px;
     }
 
     /* Статическая демонстрация того же кольца фокуса */
@@ -175,26 +194,114 @@
     <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-2">
         <span class="badge border-blue-700 bg-blue-700 font-semibold text-white">FND-04 · макет</span>
-        <span class="text-sm font-semibold text-slate-800">Каталог и кабинет читателя</span>
+        <span class="text-sm font-semibold text-slate-800">Каталог, книга, вход и кабинет читателя</span>
       </div>
       <nav aria-label="Разделы макета">
         <ul class="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm">
-          <li><a href="#desktop-catalog" class="btn btn-ghost btn-sm">Десктоп · Каталог</a></li>
-          <li><a href="#desktop-cabinet" class="btn btn-ghost btn-sm">Десктоп · Кабинет</a></li>
-          <li><a href="#mobile-catalog" class="btn btn-ghost btn-sm">Мобильный · Каталог</a></li>
-          <li><a href="#mobile-cabinet" class="btn btn-ghost btn-sm">Мобильный · Кабинет</a></li>
-          <li><a href="#states" class="btn btn-ghost btn-sm">Состояния и фокус</a></li>
+          <li><a href="#interactive-demo" class="btn btn-primary btn-sm">Сценарии</a></li>
+          <li><a href="#desktop-catalog" class="btn btn-ghost btn-sm">Каталог</a></li>
+          <li><a href="#book-detail" class="btn btn-ghost btn-sm">Книга</a></li>
+          <li><a href="#auth" class="btn btn-ghost btn-sm">Вход и регистрация</a></li>
+          <li><a href="#recovery" class="btn btn-ghost btn-sm">Восстановление</a></li>
+          <li><a href="#desktop-cabinet" class="btn btn-ghost btn-sm">Кабинет</a></li>
+          <li><a href="#error-pages" class="btn btn-ghost btn-sm">Ошибки</a></li>
+          <li><a href="#states" class="btn btn-ghost btn-sm">Состояния</a></li>
+          <li><a href="#mobile-catalog" class="btn btn-ghost btn-sm">Мобильный</a></li>
         </ul>
       </nav>
     </div>
   </header>
 
   <main id="main-content" class="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
-    <div class="mb-10 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
-      <h1 class="text-2xl font-bold text-slate-900">Дизайн-макет FND-04: каталог и личный кабинет читателя</h1>
-      <p class="mt-2">Это <strong>только дизайн-ревью</strong> будущего пакета FND-04. Макет не подключён к приложению, не является реализацией пакета и не отмечает его готовность. Все книги, авторы, ISBN, пользователь и даты — вымышленные.</p>
-      <p class="mt-1">Стек макета: daisyUI 5 и Tailwind CSS 4 (CDN для предпросмотра), семантический HTML, без Alpine.js и SPA. Django Admin остаётся на Unfold — макет его не заменяет.</p>
+    <div class="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+      <h1 class="text-2xl font-bold text-slate-900">Дизайн-макет FND-04: каталог, книга, вход, восстановление и кабинет читателя</h1>
+      <p class="mt-2">Это <strong>только дизайн-ревью и контракт передачи</strong> будущего пакета FND-04. Макет не подключён к приложению, не является реализацией пакета и не отмечает его готовность. Все книги, авторы, ISBN, пользователь, коды и даты — вымышленные; ответы интерактивного прототипа имитируются локально в браузере.</p>
+      <p class="mt-1">Стек макета: daisyUI 5 и Tailwind CSS 4 (CDN для предпросмотра), семантический HTML, без Alpine.js и SPA. Django Admin остаётся на Unfold — макет его не заменяет. Таблица partials и контракт передачи: <code>design/FND-04-HANDOFF.md</code>.</p>
     </div>
+
+    <div class="mb-10 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
+      <h2 class="m-0 text-base font-bold text-slate-900">Границы сценариев</h2>
+      <p class="mt-1">В макете: публичный каталог и страница книги, вход/регистрация/выход, восстановление доступа по очному коду, личный кабинет и страницы ошибок. <strong>Продление займа, бронирование, штрафы, редактирование профиля, email-рассылки и самостоятельный сброс пароля не входят в MVP</strong> и не обещаются в интерфейсе. Выдача кода восстановления и остальные привилегированные действия остаются за FEAT-04 и Django Admin на Unfold.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 0. ИНТЕРАКТИВНЫЙ ПРОТОТИП: ДВА ПРОВЕРЯЕМЫХ СЦЕНАРИЯ            -->
+    <!-- ============================================================ -->
+    <section id="interactive-demo" aria-labelledby="interactive-demo-title" class="mb-14">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Проверяемые сценарии · 390 / 768 / 1280 px</p>
+      <h2 id="interactive-demo-title" class="text-xl font-bold text-slate-900">Живой прототип: поиск → книга и форма с ошибкой → исправление → успех</h2>
+      <p class="mt-1 max-w-4xl text-sm text-slate-600">Ответы, задержки и ошибки имитируются локальными fixtures в браузере: сетевых запросов и изменений на сервере нет. Панель ревьюера и подсказки — не часть приложения; интерфейс ниже использует ту же визуальную систему daisyUI/Tailwind, что и статические экраны.</p>
+
+      <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <p class="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Панель ревьюера — не часть приложения</p>
+            <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Быстрый переход по экранам демо">
+              <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-nav="catalog">Каталог</button>
+              <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-nav="login">Вход</button>
+              <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-nav="register">Регистрация</button>
+              <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-nav="recovery">Восстановление</button>
+              <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-nav="cabinet">Кабинет</button>
+              <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-nav="errors">Ошибки</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-demo-nav="reset">Сбросить демо</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Демонстрационные сценарии">
+            <button type="button" class="btn btn-primary btn-sm" data-demo-preset="search-found">Найти «Соколова»</button>
+            <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-preset="search-empty">Пустой поиск</button>
+            <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-preset="form-errors">Ошибки формы</button>
+            <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-preset="form-retry">Повтор после 503</button>
+            <button type="button" class="btn btn-outline btn-sm bg-white" data-demo-preset="cabinet-fail">Сбой кабинета</button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div class="min-w-0">
+            <div class="mx-auto w-full max-w-[1120px]">
+              <div class="demo-app mock-app" id="demo-app">
+                <header class="border-b border-slate-200 bg-white">
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 md:px-6">
+                    <button type="button" class="flex min-w-0 items-center gap-2 rounded px-1 text-left text-sm font-bold text-slate-900 md:text-base" data-demo-action="go-catalog">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5 shrink-0 text-blue-700 md:size-6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+                      <span class="truncate">Учебная библиотека «Ориентир»</span>
+                    </button>
+                    <nav aria-label="Навигация демо-приложения">
+                      <ul class="m-0 flex list-none flex-wrap items-center gap-1 p-0">
+                        <li><button type="button" class="btn btn-ghost btn-sm" data-demo-action="go-catalog">Каталог</button></li>
+                        <li><button type="button" class="btn btn-ghost btn-sm" data-demo-action="go-cabinet">Личный кабинет</button></li>
+                      </ul>
+                    </nav>
+                    <div id="demo-auth-controls" class="flex flex-wrap items-center gap-2"></div>
+                  </div>
+                </header>
+                <div id="demo-view" class="demo-view bg-slate-50 p-4 md:p-6" tabindex="-1"></div>
+                <footer class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500 md:px-6">
+                  Демо-прототип · ответы имитируются локально · вымышленные данные
+                </footer>
+              </div>
+            </div>
+            <div id="demo-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+
+          <aside class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-700" aria-labelledby="demo-hints-title">
+            <h3 id="demo-hints-title" class="m-0 text-sm font-bold text-slate-900">Данные для ручной проверки</h3>
+            <p class="mt-2 mb-0"><strong>Имитация:</strong> все ответы, задержки, ошибки 429/503 и проверка пароля — локальные fixtures, без сети и без записи на сервер.</p>
+            <ul class="mt-2 mb-0 list-disc space-y-1 pl-4">
+              <li><strong>Каталог:</strong> «Соколова» — есть результаты; «квантовая механика» — пусто; «История отечественной архитектуры» — нет свободных экземпляров.</li>
+              <li><strong>Вход:</strong> <code>demo_reader</code> / <code>demo-password-2026</code> — успех; неверный пароль или <code>inactive_reader</code> — общая ошибка без раскрытия статуса; <code>retry_reader</code> — первая попытка 503, повтор — успех.</li>
+              <li><strong>Регистрация:</strong> <code>demo_reader</code> — имя занято; пароль короче 15 символов или из списка распространённых — ошибка; <code>ratelimit_user</code> — имитация 429; остальные данные — успех.</li>
+              <li><strong>Восстановление:</strong> код <code>K7M2P9Q4</code> — успех; <code>EXPIRED24</code> — истёк; <code>USED2026</code> — использован; пароль 15–128 символов.</li>
+              <li><strong>Кабинет:</strong> «Обновить данные» — успех; кнопка «Сбой кабинета» выше — ошибка загрузки и повтор.</li>
+            </ul>
+            <p class="mt-2 mb-0"><strong>Проверка фокуса:</strong> после поиска фокус переходит к заголовку результатов, после ошибки формы — к сводке ошибок. Обновления также объявляются через <code>aria-live</code>.</p>
+            <div class="mt-3 rounded-lg border border-slate-200 bg-white p-2">
+              <p class="m-0 font-semibold text-slate-900">Текущее состояние демо</p>
+              <p id="demo-status-line" class="mt-1 mb-0">Экран: каталог</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
 
     <!-- ============================================================ -->
     <!-- 1. ДЕСКТОП · КАТАЛОГ                                          -->
@@ -223,11 +330,9 @@
                 </ul>
               </nav>
               <div class="flex items-center gap-2">
-                <span class="text-sm text-slate-600">Читатель: <strong class="text-slate-900">demo_reader</strong></span>
-                <form method="post" action="#demo-logout" class="m-0">
-                  <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
-                  <button type="submit" class="btn btn-ghost btn-sm">Выйти</button>
-                </form>
+                <span class="text-sm text-slate-600">Публичный просмотр</span>
+                <a href="#auth" class="btn btn-outline btn-sm bg-white">Войти</a>
+                <a href="#auth" class="btn btn-primary btn-sm">Регистрация</a>
               </div>
             </div>
           </header>
@@ -301,7 +406,7 @@
                       <p class="text-sm text-slate-600">Авторы: А. П. Соколова, И. В. Мельников</p>
                       <p class="text-xs text-slate-500">ISBN 978-5-00000-001-2</p>
                       <div class="card-actions mt-1 justify-end">
-                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Основы алгоритмов и структур данных»">Подробнее о книге</a>
+                        <a href="#book-detail-available" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Основы алгоритмов и структур данных»">Подробнее о книге</a>
                       </div>
                     </div>
                   </article>
@@ -320,7 +425,7 @@
                       <p class="text-sm text-slate-600">Автор: Е. С. Орлова</p>
                       <p class="text-xs text-slate-500">ISBN 978-5-00000-002-9</p>
                       <div class="card-actions mt-1 justify-end">
-                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Введение в дискретную математику»">Подробнее о книге</a>
+                        <a href="#book-detail-available" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Введение в дискретную математику»">Подробнее о книге</a>
                       </div>
                     </div>
                   </article>
@@ -340,7 +445,7 @@
                       <p class="text-xs text-slate-500">ISBN 978-5-00000-003-6</p>
                       <p class="text-xs text-slate-600">Все экземпляры сейчас выданы или недоступны.</p>
                       <div class="card-actions mt-1 justify-end">
-                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «История отечественной архитектуры»">Подробнее о книге</a>
+                        <a href="#book-detail-none" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «История отечественной архитектуры»">Подробнее о книге</a>
                       </div>
                     </div>
                   </article>
@@ -359,7 +464,7 @@
                       <p class="text-sm text-slate-600">Автор: О. В. Гринёва</p>
                       <p class="text-xs text-slate-500">ISBN не указан</p>
                       <div class="card-actions mt-1 justify-end">
-                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Сборник задач по теории вероятностей»">Подробнее о книге</a>
+                        <a href="#book-detail-available" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Сборник задач по теории вероятностей»">Подробнее о книге</a>
                       </div>
                     </div>
                   </article>
@@ -635,10 +740,9 @@
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5 shrink-0 text-blue-700" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
                 <span class="truncate">Библиотека «Ориентир»</span>
               </a>
-              <form method="post" action="#demo-logout" class="m-0">
-                <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
-                <button type="submit" class="btn btn-ghost btn-sm min-h-10 px-2">Выйти</button>
-              </form>
+              <div class="flex items-center gap-1">
+                <a href="#auth" class="btn btn-primary btn-sm min-h-10 px-3">Войти</a>
+              </div>
             </div>
             <nav aria-label="Основная навигация — мобильный, каталог" class="border-t border-slate-200 px-2 py-1.5">
               <ul class="m-0 grid list-none grid-cols-2 gap-1 p-0">
@@ -704,7 +808,7 @@
                       <h4 id="mcat-book-1-title" class="m-0 text-base font-bold leading-snug text-slate-900">Основы алгоритмов и структур данных</h4>
                       <p class="m-0 text-sm text-slate-600">А. П. Соколова, И. В. Мельников</p>
                       <p class="m-0 text-xs text-slate-500">ISBN 978-5-00000-001-2</p>
-                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Основы алгоритмов и структур данных»">Подробнее о книге</a>
+                      <a href="#book-detail-available" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Основы алгоритмов и структур данных»">Подробнее о книге</a>
                     </div>
                   </article>
                 </li>
@@ -721,7 +825,7 @@
                       <h4 id="mcat-book-2-title" class="m-0 text-base font-bold leading-snug text-slate-900">Введение в дискретную математику</h4>
                       <p class="m-0 text-sm text-slate-600">Е. С. Орлова</p>
                       <p class="m-0 text-xs text-slate-500">ISBN 978-5-00000-002-9</p>
-                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Введение в дискретную математику»">Подробнее о книге</a>
+                      <a href="#book-detail-available" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Введение в дискретную математику»">Подробнее о книге</a>
                     </div>
                   </article>
                 </li>
@@ -739,7 +843,7 @@
                       <p class="m-0 text-sm text-slate-600">Д. Н. Верещагин</p>
                       <p class="m-0 text-xs text-slate-500">ISBN 978-5-00000-003-6</p>
                       <p class="m-0 text-xs text-slate-600">Все экземпляры сейчас выданы или недоступны.</p>
-                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «История отечественной архитектуры»">Подробнее о книге</a>
+                      <a href="#book-detail-none" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «История отечественной архитектуры»">Подробнее о книге</a>
                     </div>
                   </article>
                 </li>
@@ -756,7 +860,7 @@
                       <h4 id="mcat-book-4-title" class="m-0 text-base font-bold leading-snug text-slate-900">Сборник задач по теории вероятностей</h4>
                       <p class="m-0 text-sm text-slate-600">О. В. Гринёва</p>
                       <p class="m-0 text-xs text-slate-500">ISBN не указан</p>
-                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Сборник задач по теории вероятностей»">Подробнее о книге</a>
+                      <a href="#book-detail-available" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Сборник задач по теории вероятностей»">Подробнее о книге</a>
                     </div>
                   </article>
                 </li>
@@ -982,6 +1086,503 @@
     </section>
 
     <!-- ============================================================ -->
+    <!-- 4A. СТРАНИЦА КНИГИ                                            -->
+    <!-- ============================================================ -->
+    <section id="book-detail" aria-labelledby="book-detail-section-title" class="mt-14">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Новый экран · страница книги</p>
+      <h2 id="book-detail-section-title" class="text-xl font-bold text-slate-900">Книга: библиография, доступность и состояние без свободных экземпляров</h2>
+      <p class="mt-1 max-w-4xl text-sm text-slate-600">Публичная страница показывает только разрешённые FR-CAT-08/INV-23 поля: название, авторов, категорию, ISBN и число доступных экземпляров. Номера экземпляров, займы, профили и аудит здесь не выводятся.</p>
+
+      <div class="mt-5 grid gap-6 xl:grid-cols-2">
+        <article id="book-detail-available" class="mock-app overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="bd-avail-title">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3 text-sm">
+            <a href="#desktop-catalog" class="link font-semibold text-blue-800">← Назад в каталог</a>
+            <span class="badge border-slate-200 bg-slate-50 text-slate-700">Публичный просмотр</span>
+          </div>
+          <div class="p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <span class="badge border-slate-200 bg-slate-50 text-slate-700">Информатика</span>
+              <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                Доступно: 2 экз.
+              </span>
+            </div>
+            <h3 id="bd-avail-title" class="break-anywhere mt-3 text-2xl font-bold leading-tight text-slate-900">Основы алгоритмов и структур данных</h3>
+            <dl class="m-0 mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt class="text-slate-500">Авторы</dt>
+                <dd class="break-anywhere m-0 mt-0.5 font-semibold text-slate-900">А. П. Соколова, И. В. Мельников</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">Категория</dt>
+                <dd class="m-0 mt-0.5 font-semibold text-slate-900">Информатика</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">ISBN</dt>
+                <dd class="m-0 mt-0.5 font-semibold text-slate-900">978-5-00000-001-2</dd>
+              </div>
+            </dl>
+            <div class="mt-4 flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <p class="m-0"><strong>Есть свободные экземпляры.</strong> Книгу выдаёт библиотекарь при личном визите. Бронирование и очередь в этой версии не предусмотрены.</p>
+            </div>
+            <p class="mt-3 mb-0 text-xs text-slate-500">Число доступных экземпляров меняется после выдачи и возврата.</p>
+          </div>
+        </article>
+
+        <article id="book-detail-none" class="mock-app overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="bd-none-title">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3 text-sm">
+            <a href="#desktop-catalog" class="link font-semibold text-blue-800">← Назад в каталог</a>
+            <span class="badge border-slate-200 bg-slate-50 text-slate-700">Публичный просмотр</span>
+          </div>
+          <div class="p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <span class="badge border-slate-200 bg-slate-50 text-slate-700">История</span>
+              <span class="badge avail-no h-auto gap-1.5 whitespace-nowrap py-1">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                Нет свободных экземпляров
+              </span>
+            </div>
+            <h3 id="bd-none-title" class="break-anywhere mt-3 text-2xl font-bold leading-tight text-slate-900">История отечественной архитектуры</h3>
+            <dl class="m-0 mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt class="text-slate-500">Авторы</dt>
+                <dd class="m-0 mt-0.5 font-semibold text-slate-900">Д. Н. Верещагин</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">Категория</dt>
+                <dd class="m-0 mt-0.5 font-semibold text-slate-900">История</dd>
+              </div>
+              <div>
+                <dt class="text-slate-500">ISBN</dt>
+                <dd class="m-0 mt-0.5 font-semibold text-slate-900">978-5-00000-003-6</dd>
+              </div>
+            </dl>
+            <div class="mt-4 flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Сейчас книгу взять нельзя</p>
+                <p class="mt-1 mb-0">Все экземпляры выданы или недоступны. Доступность обновится, когда экземпляр вернут — проверьте книгу позже.</p>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a href="#desktop-catalog" class="btn btn-outline btn-sm min-h-10 bg-white">Вернуться в каталог</a>
+            </div>
+          </div>
+        </article>
+
+        <article id="book-detail-long" class="mock-app overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-2" aria-labelledby="bd-long-title">
+          <div class="border-b border-slate-200 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Проверка длинных данных · 390 / 768 / 1280 px</div>
+          <div class="p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <span class="badge border-slate-200 bg-slate-50 text-slate-700">Информатика</span>
+              <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">Доступно: 1 экз.</span>
+            </div>
+            <h3 id="bd-long-title" class="break-anywhere mt-3 text-2xl font-bold leading-tight text-slate-900">Практикум по проектированию отказоустойчивых распределённых систем и обработке больших наборов данных для студенческих проектов</h3>
+            <p class="break-anywhere mt-2 text-sm text-slate-700"><strong>Авторы:</strong> А. П. Соколова, И. В. Мельников, Е. С. Орлова, Д. Н. Верещагин, О. В. Гринёва, М. А. Лебедева, К. Р. Тихомиров</p>
+            <details class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+              <summary class="cursor-pointer font-semibold text-slate-900">Все выходные сведения</summary>
+              <p class="break-anywhere mt-2 mb-0 text-slate-700">ISBN 978-5-00000-004-3 · Категория: Информатика · Длинные строки переносятся и не создают горизонтальную прокрутку.</p>
+            </details>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4B. ВХОД, РЕГИСТРАЦИЯ И ВЫХОД                                 -->
+    <!-- ============================================================ -->
+    <section id="auth" aria-labelledby="auth-section-title" class="mt-14">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Новые экраны · аккаунт читателя</p>
+      <h2 id="auth-section-title" class="text-xl font-bold text-slate-900">Вход, регистрация и выход: поля, ошибки, отправка и успех</h2>
+      <p class="mt-1 max-w-4xl text-sm text-slate-600">Утверждённые поля: username, имя, фамилия, необязательное отчество, факультет, группа и пароль. Email не собирается, письма не отправляются. Пароль — от 15 до 128 символов включительно, пробелы и Unicode допустимы. Безопасные поля сохраняются после ошибки; пароль повторно не выводится в разметку.</p>
+
+      <div class="mt-5 grid gap-6 xl:grid-cols-2">
+        <article id="auth-login-initial" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="al-init-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="al-init-title" class="m-0 text-lg font-bold text-slate-900">Вход · исходная форма</h3>
+            <span class="badge border-slate-200 bg-slate-50 text-slate-700">POST + CSRF</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Локальный вход по username и паролю. Пароль при проверке не обрезается и не нормализуется.</p>
+          <form method="post" action="#auth" class="m-0 mt-4 space-y-4" novalidate aria-label="Форма входа — исходная">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div>
+              <label for="al-user" class="mb-1 block text-sm font-semibold text-slate-900">Имя пользователя (username)</label>
+              <input id="al-user" name="username" type="text" class="input min-h-11 w-full bg-white" autocomplete="username" autocapitalize="none" spellcheck="false">
+            </div>
+            <div>
+              <label for="al-pass" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+              <input id="al-pass" name="password" type="password" class="input min-h-11 w-full bg-white" autocomplete="current-password">
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" class="btn btn-primary min-h-11">Войти</button>
+              <a href="#auth-register-initial" class="btn btn-ghost min-h-11">Зарегистрироваться</a>
+            </div>
+            <p class="m-0 text-xs text-slate-500">Забыли пароль? <a href="#recovery" class="link font-semibold text-blue-800">Восстановление доступа</a> — только по коду, который библиотекарь выдаёт очно.</p>
+          </form>
+        </article>
+
+        <article id="auth-login-errors" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="al-err-title">
+          <h3 id="al-err-title" class="m-0 text-lg font-bold text-slate-900">Вход · общая ошибка и деактивированный аккаунт</h3>
+          <p class="mt-1 text-xs text-slate-500">Один и тот же ответ для неверных credentials и деактивированного аккаунта: статус аккаунта не раскрывается (AC-AUTH-02). Username сохранён, пароль — нет.</p>
+          <form method="post" action="#auth" class="m-0 mt-4 space-y-4" novalidate aria-label="Форма входа с общей ошибкой">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div id="al-err-summary" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Не удалось войти</p>
+                <p class="mt-0.5 mb-0">Проверьте имя пользователя и пароль.</p>
+              </div>
+            </div>
+            <div>
+              <label for="al-err-user" class="mb-1 block text-sm font-semibold text-slate-900">Имя пользователя (username)</label>
+              <input id="al-err-user" name="username" type="text" value="demo_reader" class="input min-h-11 w-full bg-white" autocomplete="username" autocapitalize="none" spellcheck="false">
+            </div>
+            <div>
+              <label for="al-err-pass" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+              <input id="al-err-pass" name="password" type="password" value="" class="input min-h-11 w-full bg-white" autocomplete="current-password">
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <strong>Демо-сценарий деактивированного аккаунта:</strong> <code>inactive_reader</code> с любым паролем получает тот же общий ответ; cookies не выдаются. Существующая сессия перестаёт действовать со следующего защищённого запроса.
+            </div>
+            <button type="submit" class="btn btn-primary min-h-11">Войти</button>
+          </form>
+        </article>
+
+        <article id="auth-login-state" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="al-state-title">
+          <h3 id="al-state-title" class="m-0 text-lg font-bold text-slate-900">Вход · отправка и успешное завершение</h3>
+          <div class="mt-4 space-y-4">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p class="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Во время отправки</p>
+              <div class="mt-2 flex flex-wrap items-center gap-3">
+                <button type="button" class="btn btn-primary btn-disabled min-h-11" disabled aria-disabled="true">
+                  <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+                  Входим…
+                </button>
+                <span class="text-xs text-slate-600" role="status">Проверяем данные… Кнопка заблокирована, повторный submit не отправляется.</span>
+              </div>
+            </div>
+            <div role="status" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Вход выполнен</p>
+                <p class="mt-0.5 mb-0">Вы вошли как <strong>demo_reader</strong>. Токены переданы только через защищённые HttpOnly cookies.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="#desktop-cabinet" class="btn btn-primary min-h-10">Открыть кабинет</a>
+              <a href="#desktop-catalog" class="btn btn-outline min-h-10 bg-white">В каталог</a>
+            </div>
+          </div>
+        </article>
+
+        <article id="auth-register-initial" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="ar-init-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="ar-init-title" class="m-0 text-lg font-bold text-slate-900">Регистрация · исходная форма</h3>
+            <span class="badge border-slate-200 bg-slate-50 text-slate-700">Роль: читатель</span>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">Самостоятельная регистрация не подтверждает членство в клубе и не даёт привилегий. Email не запрашивается.</p>
+          <form method="post" action="#auth" class="m-0 mt-4 space-y-3" novalidate aria-label="Форма регистрации — исходная">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="ar-user" class="mb-1 block text-sm font-semibold text-slate-900">Имя пользователя (username)</label>
+                <input id="ar-user" name="username" type="text" class="input min-h-11 w-full bg-white" autocomplete="username" autocapitalize="none" spellcheck="false">
+              </div>
+              <div>
+                <label for="ar-last" class="mb-1 block text-sm font-semibold text-slate-900">Фамилия</label>
+                <input id="ar-last" name="last_name" type="text" class="input min-h-11 w-full bg-white" autocomplete="family-name">
+              </div>
+              <div>
+                <label for="ar-first" class="mb-1 block text-sm font-semibold text-slate-900">Имя</label>
+                <input id="ar-first" name="first_name" type="text" class="input min-h-11 w-full bg-white" autocomplete="given-name">
+              </div>
+              <div>
+                <label for="ar-patronymic" class="mb-1 block text-sm font-semibold text-slate-900">Отчество <span class="font-normal text-slate-500">(необязательно)</span></label>
+                <input id="ar-patronymic" name="patronymic" type="text" class="input min-h-11 w-full bg-white" autocomplete="additional-name">
+              </div>
+              <div>
+                <label for="ar-faculty" class="mb-1 block text-sm font-semibold text-slate-900">Факультет</label>
+                <input id="ar-faculty" name="faculty" type="text" class="input min-h-11 w-full bg-white" autocomplete="organization">
+              </div>
+              <div>
+                <label for="ar-group" class="mb-1 block text-sm font-semibold text-slate-900">Группа</label>
+                <input id="ar-group" name="group" type="text" class="input min-h-11 w-full bg-white" autocomplete="off">
+              </div>
+            </div>
+            <div>
+              <label for="ar-pass" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+              <input id="ar-pass" name="password" type="password" class="input min-h-11 w-full bg-white" autocomplete="new-password" aria-describedby="ar-pass-hint">
+              <p id="ar-pass-hint" class="mt-1 text-xs text-slate-600">От 15 до 128 символов; пробелы и Unicode допустимы. Вставка и менеджеры паролей поддерживаются.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" class="btn btn-primary min-h-11">Зарегистрироваться</button>
+              <a href="#auth-login-initial" class="btn btn-ghost min-h-11">Уже есть аккаунт</a>
+            </div>
+          </form>
+        </article>
+
+        <article id="auth-register-errors" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="ar-err-title">
+          <h3 id="ar-err-title" class="m-0 text-lg font-bold text-slate-900">Регистрация · ошибки полей</h3>
+          <p class="mt-1 text-xs text-slate-500">Сводка ошибок получает фокус; поля связаны с ошибками через <code>aria-describedby</code>. Введённые безопасные поля сохранены, пароль очищен. Это же состояние приходит после обычного submit и HTMX swap.</p>
+          <form method="post" action="#auth" class="m-0 mt-4 space-y-3" novalidate aria-label="Форма регистрации с ошибками полей">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div id="ar-err-summary" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Форма не отправлена: проверьте ошибки в полях.</p>
+                <ul class="mt-1 mb-0 list-disc pl-5">
+                  <li><a href="#ar-err-user" class="link font-medium text-red-900">Имя пользователя: уже занято</a></li>
+                  <li><a href="#ar-err-pass" class="link font-medium text-red-900">Пароль: не соответствует требованиям</a></li>
+                </ul>
+              </div>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="ar-err-user" class="mb-1 block text-sm font-semibold text-slate-900">Имя пользователя (username)</label>
+                <input id="ar-err-user" name="username" type="text" value="demo_reader" class="input field-invalid min-h-11 w-full" autocomplete="username" autocapitalize="none" spellcheck="false" aria-invalid="true" aria-describedby="ar-err-user-error">
+                <p id="ar-err-user-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg><span>Это имя пользователя уже занято. Выберите другое — регистр букв не важен.</span></p>
+              </div>
+              <div>
+                <label for="ar-err-last" class="mb-1 block text-sm font-semibold text-slate-900">Фамилия</label>
+                <input id="ar-err-last" name="last_name" type="text" value="Соколова" class="input min-h-11 w-full bg-white" autocomplete="family-name">
+              </div>
+              <div>
+                <label for="ar-err-first" class="mb-1 block text-sm font-semibold text-slate-900">Имя</label>
+                <input id="ar-err-first" name="first_name" type="text" value="Анна" class="input min-h-11 w-full bg-white" autocomplete="given-name">
+              </div>
+              <div>
+                <label for="ar-err-patronymic" class="mb-1 block text-sm font-semibold text-slate-900">Отчество <span class="font-normal text-slate-500">(необязательно)</span></label>
+                <input id="ar-err-patronymic" name="patronymic" type="text" value="Ивановна" class="input min-h-11 w-full bg-white" autocomplete="additional-name">
+              </div>
+              <div>
+                <label for="ar-err-faculty" class="mb-1 block text-sm font-semibold text-slate-900">Факультет</label>
+                <input id="ar-err-faculty" name="faculty" type="text" value="Прикладная математика" class="input min-h-11 w-full bg-white" autocomplete="organization">
+              </div>
+              <div>
+                <label for="ar-err-group" class="mb-1 block text-sm font-semibold text-slate-900">Группа</label>
+                <input id="ar-err-group" name="group" type="text" value="ПМ-24-1" class="input min-h-11 w-full bg-white" autocomplete="off">
+              </div>
+            </div>
+            <div>
+              <label for="ar-err-pass" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+              <input id="ar-err-pass" name="password" type="password" value="" class="input field-invalid min-h-11 w-full" autocomplete="new-password" aria-invalid="true" aria-describedby="ar-err-pass-error">
+              <p id="ar-err-pass-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg><span>Пароль должен содержать от 15 до 128 символов. Пробелы и Unicode допустимы; ограничений на состав символов нет. Пароль не сохраняется в форме после ошибки.</span></p>
+            </div>
+            <button type="submit" class="btn btn-primary min-h-11">Зарегистрироваться</button>
+          </form>
+        </article>
+
+        <article id="auth-register-general" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="ar-gen-title">
+          <h3 id="ar-gen-title" class="m-0 text-lg font-bold text-slate-900">Регистрация · общая ошибка сервиса</h3>
+          <p class="mt-1 text-xs text-slate-500">Например, превышен лимит попыток (429) или limiter недоступен (503). Пользователю не показываются технические детали; безопасные поля остаются, пароль — нет.</p>
+          <div role="alert" class="mt-4 alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+            <div>
+              <p class="m-0 font-semibold">Регистрация временно недоступна</p>
+              <p class="mt-0.5 mb-0">Попробуйте ещё раз позже или вернитесь в каталог. Аккаунт не создан.</p>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" class="btn btn-outline min-h-10 bg-white">Попробовать снова</button>
+            <a href="#desktop-catalog" class="btn btn-ghost min-h-10">В каталог</a>
+          </div>
+        </article>
+
+        <article id="auth-register-success" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="ar-ok-title">
+          <h3 id="ar-ok-title" class="m-0 text-lg font-bold text-slate-900">Регистрация · успешное завершение</h3>
+          <div role="status" class="mt-4 alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+            <div>
+              <p class="m-0 font-semibold">Аккаунт создан</p>
+              <p class="mt-0.5 mb-0">Пользователь <strong>new_reader</strong> зарегистрирован с ролью читателя. Письмо не отправляется — войдите, чтобы открыть личный кабинет.</p>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="#auth-login-initial" class="btn btn-primary min-h-10">Войти</a>
+            <a href="#desktop-catalog" class="btn btn-outline min-h-10 bg-white">В каталог</a>
+          </div>
+        </article>
+
+        <article id="auth-logout" class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2" aria-labelledby="alo-title">
+          <h3 id="alo-title" class="m-0 text-lg font-bold text-slate-900">Выход · подтверждение</h3>
+          <p class="mt-1 text-xs text-slate-500">Выход выполняется POST-формой с CSRF, а не GET-ссылкой. Пользовательский и Admin-контуры выходят независимо; после выхода кнопка меняется на «Войти».</p>
+          <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <form method="post" action="#auth" class="m-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-label="Пример POST-формы выхода">
+              <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+              <span class="text-sm text-slate-700">Читатель: <strong class="text-slate-900">demo_reader</strong></span>
+              <button type="submit" class="btn btn-ghost btn-sm min-h-10">Выйти</button>
+            </form>
+            <div role="status" class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+              <p class="m-0 font-semibold">Вы вышли из аккаунта</p>
+              <p class="mt-0.5 mb-2">Сессия завершена. Войдите снова, чтобы открыть личный кабинет.</p>
+              <div class="flex flex-wrap gap-2">
+                <a href="#auth-login-initial" class="btn btn-primary btn-sm min-h-10">Войти снова</a>
+                <a href="#desktop-catalog" class="btn btn-outline btn-sm min-h-10 bg-white">В каталог</a>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4C. ВОССТАНОВЛЕНИЕ ДОСТУПА И НОВЫЙ ПАРОЛЬ                     -->
+    <!-- ============================================================ -->
+    <section id="recovery" aria-labelledby="recovery-section-title" class="mt-14">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Новый экран · восстановление доступа</p>
+      <h2 id="recovery-section-title" class="text-xl font-bold text-slate-900">Восстановление по очному коду и установка нового пароля</h2>
+      <p class="mt-1 max-w-4xl text-sm text-slate-600">Код выдаёт библиотекарь (читателю) или администратор (любому пользователю) после очной проверки личности. Это привилегированное действие FEAT-04 и Django Admin на Unfold — в пользовательском макете его нет. Письма и ссылки не отправляются; код действует 15 минут, перевыпуск аннулирует предыдущий.</p>
+
+      <div class="mt-5 grid gap-6 xl:grid-cols-2">
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="rec-steps-title">
+          <h3 id="rec-steps-title" class="m-0 text-lg font-bold text-slate-900">Шаги восстановления</h3>
+          <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+            <li>Обратитесь к библиотекарю или администратору очно; после проверки личности сотрудник выдаёт одноразовый код.</li>
+            <li>Введите код и новый пароль в форме ниже. Код не попадает в URL, логи и аудит.</li>
+            <li>После успешной смены пароля прежние access/refresh-сессии и staff sessions перестают действовать — войдите заново.</li>
+          </ol>
+          <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
+            <strong>Нет кода?</strong> Он выдаётся только очно после проверки личности. Самостоятельная отправка письма или ссылки на email в MVP не предусмотрена.
+          </div>
+        </article>
+
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="rec-form-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="rec-form-title" class="m-0 text-lg font-bold text-slate-900">Новый пароль · исходная форма</h3>
+            <span class="badge border-slate-200 bg-slate-50 text-slate-700">POST + CSRF</span>
+          </div>
+          <form method="post" action="#recovery" class="m-0 mt-4 space-y-4" novalidate aria-label="Форма восстановления — исходная">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div>
+              <label for="rc-code" class="mb-1 block text-sm font-semibold text-slate-900">Код восстановления</label>
+              <input id="rc-code" name="code" type="text" class="input min-h-11 w-full bg-white" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-describedby="rc-code-hint">
+              <p id="rc-code-hint" class="mt-1 text-xs text-slate-600">Одноразовый код из 15-минутного окна; выдаёт сотрудник библиотеки.</p>
+            </div>
+            <div>
+              <label for="rc-pass" class="mb-1 block text-sm font-semibold text-slate-900">Новый пароль</label>
+              <input id="rc-pass" name="password" type="password" class="input min-h-11 w-full bg-white" autocomplete="new-password" aria-describedby="rc-pass-hint">
+              <p id="rc-pass-hint" class="mt-1 text-xs text-slate-600">От 15 до 128 символов; пробелы и Unicode допустимы. Пароль не показывается повторно после ошибки.</p>
+            </div>
+            <button type="submit" class="btn btn-primary min-h-11">Установить новый пароль</button>
+          </form>
+        </article>
+
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="rec-err-title">
+          <h3 id="rec-err-title" class="m-0 text-lg font-bold text-slate-900">Восстановление · ошибки</h3>
+          <p class="mt-1 text-xs text-slate-500">Истёкший, использованный или неверный код отклоняется; новый пароль проверяется по той же политике, что и при регистрации. Код и пароль не выводятся повторно в поля.</p>
+          <form method="post" action="#recovery" class="m-0 mt-4 space-y-3" novalidate aria-label="Форма восстановления с ошибками">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div id="rec-err-summary" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Не удалось изменить пароль</p>
+                <ul class="mt-1 mb-0 list-disc pl-5">
+                  <li><a href="#rc-err-code" class="link font-medium text-red-900">Код: истёк или уже использован</a></li>
+                  <li><a href="#rc-err-pass" class="link font-medium text-red-900">Новый пароль: слишком короткий</a></li>
+                </ul>
+              </div>
+            </div>
+            <div>
+              <label for="rc-err-code" class="mb-1 block text-sm font-semibold text-slate-900">Код восстановления</label>
+              <input id="rc-err-code" name="code" type="text" value="" class="input field-invalid min-h-11 w-full" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-invalid="true" aria-describedby="rc-err-code-error">
+              <p id="rc-err-code-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg><span>Код недействителен, истёк или уже использован. Получите новый код у библиотекаря.</span></p>
+            </div>
+            <div>
+              <label for="rc-err-pass" class="mb-1 block text-sm font-semibold text-slate-900">Новый пароль</label>
+              <input id="rc-err-pass" name="password" type="password" value="" class="input field-invalid min-h-11 w-full" autocomplete="new-password" aria-invalid="true" aria-describedby="rc-err-pass-error">
+              <p id="rc-err-pass-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg><span>Пароль должен содержать от 15 до 128 символов. Пробелы и Unicode допустимы.</span></p>
+            </div>
+            <button type="submit" class="btn btn-primary min-h-11">Установить новый пароль</button>
+          </form>
+        </article>
+
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="rec-ok-title">
+          <h3 id="rec-ok-title" class="m-0 text-lg font-bold text-slate-900">Восстановление · отправка и успех</h3>
+          <div class="mt-4 space-y-4">
+            <div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <button type="button" class="btn btn-primary btn-disabled min-h-11" disabled aria-disabled="true">
+                <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+                Меняем пароль…
+              </button>
+              <span class="text-xs text-slate-600" role="status">Проверяем код и новый пароль…</span>
+            </div>
+            <div role="status" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Пароль изменён</p>
+                <p class="mt-0.5 mb-0">Войдите заново с новым паролем. Прежние сессии завершены.</p>
+              </div>
+            </div>
+            <a href="#auth-login-initial" class="btn btn-primary min-h-10">Перейти ко входу</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4D. СТРАНИЦЫ ОШИБОК 403 / 404 / 500 / 503                     -->
+    <!-- ============================================================ -->
+    <section id="error-pages" aria-labelledby="error-pages-title" class="mt-14">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Новые экраны · ошибки</p>
+      <h2 id="error-pages-title" class="text-xl font-bold text-slate-900">Страницы ошибок: короткое сообщение и понятный выход</h2>
+      <p class="mt-1 max-w-4xl text-sm text-slate-600">Без stack trace, кодов инфраструктуры и технических деталей. Код и заголовок читаются без цвета; у каждой ситуации есть следующее действие.</p>
+      <div class="mt-5 grid gap-5 md:grid-cols-2">
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="err-403-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge border-amber-300 bg-amber-50 font-bold text-amber-950">403 · Доступ запрещён</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-7 text-slate-600" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          </div>
+          <h3 id="err-403-title" class="mt-3 text-xl font-bold text-slate-900">У вас нет доступа к этому разделу</h3>
+          <p class="mt-1 text-sm text-slate-600">Войдите под подходящим аккаунтом или вернитесь к открытому каталогу. Чужие займы и привилегированные действия недоступны.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="#auth-login-initial" class="btn btn-primary btn-sm min-h-10">Войти</a>
+            <a href="#desktop-catalog" class="btn btn-outline btn-sm min-h-10 bg-white">В каталог</a>
+          </div>
+        </article>
+
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="err-404-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge border-slate-300 bg-slate-100 font-bold text-slate-800">404 · Не найдено</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-7 text-slate-600" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          </div>
+          <h3 id="err-404-title" class="mt-3 text-xl font-bold text-slate-900">Страница не найдена</h3>
+          <p class="mt-1 text-sm text-slate-600">Возможно, адрес устарел или в нём опечатка. Откройте каталог или перейдите в личный кабинет после входа.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="#desktop-catalog" class="btn btn-primary btn-sm min-h-10">В каталог</a>
+            <a href="#auth-login-initial" class="btn btn-outline btn-sm min-h-10 bg-white">Войти в кабинет</a>
+          </div>
+        </article>
+
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="err-500-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge border-red-300 bg-red-50 font-bold text-red-950">500 · Ошибка сервера</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-7 text-slate-600" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+          </div>
+          <h3 id="err-500-title" class="mt-3 text-xl font-bold text-slate-900">Не удалось открыть страницу</h3>
+          <p class="mt-1 text-sm text-slate-600">Мы уже разбираемся. Попробуйте обновить страницу или вернуться в каталог — данные не потеряны.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="#desktop-catalog" class="btn btn-primary btn-sm min-h-10">В каталог</a>
+            <a href="#interactive-demo" class="btn btn-outline btn-sm min-h-10 bg-white">Повторить позже</a>
+          </div>
+        </article>
+
+        <article class="mock-app rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="err-503-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="badge border-amber-300 bg-amber-50 font-bold text-amber-950">503 · Временно недоступно</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-7 text-slate-600" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+          </div>
+          <h3 id="err-503-title" class="mt-3 text-xl font-bold text-slate-900">Сервис временно недоступен</h3>
+          <p class="mt-1 text-sm text-slate-600">Вход, регистрация или обновление данных сейчас не работают. Каталог доступен без входа; попробуйте повторить действие позже.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="#desktop-catalog" class="btn btn-primary btn-sm min-h-10">Открыть каталог</a>
+            <a href="#interactive-demo" class="btn btn-outline btn-sm min-h-10 bg-white">Повторить позже</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- 5. СОСТОЯНИЯ: ПУСТО, ОШИБКА, ЗАГРУЗКА, УСПЕХ, ФОКУС          -->
     <!-- ============================================================ -->
     <section id="states" aria-labelledby="states-title" class="mt-14">
@@ -1041,60 +1642,69 @@
           </div>
         </article>
 
-        <!-- 5.4 Ошибка валидации формы -->
+        <!-- 5.4 Эталонная форма: ошибки полей и длинная ошибка -->
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-error-title">
-          <h3 id="st-error-title" class="m-0 text-base font-bold text-slate-900">Каталог · ошибка валидации формы поиска</h3>
-          <p class="mt-1 mb-4 text-xs text-slate-500">Серверный ответ Django-формы: сводка ошибок, <code>aria-invalid</code>, <code>aria-describedby</code> и текст ошибки у поля. Так же выглядит ответ после HTMX swap.</p>
+          <h3 id="st-error-title" class="m-0 text-base font-bold text-slate-900">Форма · ошибки полей и длинная ошибка</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Эталонный паттерн для crispy-tailwind: Django CSRF, сводка ошибок формы, ошибки полей через <code>errorlist</code>, <code>aria-invalid</code> и <code>aria-describedby</code>. Безопасные поля сохраняют значения, пароль — нет. Полная разметка шаблона — в <code>design/FND-04-HANDOFF.md</code>.</p>
 
-          <!--
-            Django + crispy-tailwind (предложение):
-            {% crispy filter_form %} с form_tag=False или ручной рендер полей;
-            crispy-tailwind даёт errorlist и классы полей, а aria-invalid/aria-describedby
-            и сводка ошибок добавляются общим шаблоном поля FND-04.
-          -->
-          <form method="get" action="#states" class="m-0 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5" novalidate aria-label="Пример формы с ошибками валидации">
-            <div role="alert" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+          <form method="post" action="#states" class="m-0 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5" novalidate aria-label="Эталонная форма с ошибками валидации">
+            <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+            <div id="st-error-summary" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
               <div>
                 <p class="m-0 font-semibold">Форма не отправлена: проверьте ошибки в полях.</p>
                 <ul class="mt-1 mb-0 list-disc pl-5">
-                  <li><a href="#st-err-q" class="link font-medium text-red-900">Поиск по названию или автору: слишком длинный запрос</a></li>
-                  <li><a href="#st-err-cat" class="link font-medium text-red-900">Категория: значение недоступно</a></li>
+                  <li><a href="#st-err-user" class="link font-medium text-red-900">Имя пользователя: уже занято</a></li>
+                  <li><a href="#st-err-pass" class="link font-medium text-red-900">Пароль: не соответствует требованиям</a></li>
                 </ul>
               </div>
             </div>
 
             <div>
-              <label for="st-err-q" class="mb-1 block text-sm font-semibold text-slate-900">Поиск по названию или автору</label>
-              <input id="st-err-q" name="q" type="search" value="алгоритмы структур данных теория вероятностей комбинаторика графы динамическое программирование" class="input field-invalid min-h-11 w-full" aria-invalid="true" aria-describedby="st-err-q-error st-err-q-hint" autocomplete="off">
-              <p id="st-err-q-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
+              <label for="st-err-user" class="mb-1 block text-sm font-semibold text-slate-900">Имя пользователя (username)</label>
+              <input id="st-err-user" name="username" type="text" value="demo_reader" class="input field-invalid min-h-11 w-full" aria-invalid="true" aria-describedby="st-err-user-error st-err-user-hint" autocomplete="username" autocapitalize="none" spellcheck="false">
+              <p id="st-err-user-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
-                <span>Запрос слишком длинный: сократите его до 200 символов (сейчас 248).</span>
+                <span>Это имя пользователя уже занято. Выберите другое — регистр букв не важен.</span>
               </p>
-              <p id="st-err-q-hint" class="mt-1 text-xs text-slate-600">Ищем по названию книги и имени автора. Регистр и пробелы по краям не важны.</p>
+              <p id="st-err-user-hint" class="mt-1 text-xs text-slate-600">Username сохраняется после ошибки, чтобы не вводить его заново.</p>
             </div>
 
             <div>
-              <label for="st-err-cat" class="mb-1 block text-sm font-semibold text-slate-900">Категория</label>
-              <select id="st-err-cat" name="category" class="select field-invalid min-h-11 w-full" aria-invalid="true" aria-describedby="st-err-cat-error">
-                <option value="" selected>Все категории</option>
-                <option value="inf">Информатика</option>
-                <option value="math">Математика</option>
-                <option value="hist">История</option>
-                <option value="lit">Художественная литература</option>
-              </select>
-              <p id="st-err-cat-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
+              <label for="st-err-pass" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+              <input id="st-err-pass" name="password" type="password" value="" class="input field-invalid min-h-11 w-full" aria-invalid="true" aria-describedby="st-err-pass-error" autocomplete="new-password">
+              <p id="st-err-pass-error" class="break-anywhere mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
-                <span>Выберите категорию из списка: значение «unknown» недоступно.</span>
+                <span>Пароль должен содержать от 15 до 128 символов. Пробелы и Unicode допустимы; ограничений на состав символов нет. Пароль не сохраняется в разметке после ошибки.</span>
               </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <button type="submit" class="btn btn-primary min-h-10">Найти</button>
-              <a href="#desktop-catalog" class="btn btn-outline min-h-10 bg-white">Сбросить</a>
-              <span class="text-xs text-slate-500">После ошибки фокус переносится на сводку ошибок, поля связаны с текстом через <code>aria-describedby</code>.</span>
+              <button type="submit" class="btn btn-primary min-h-10">Зарегистрироваться</button>
+              <a href="#desktop-catalog" class="btn btn-outline min-h-10 bg-white">В каталог</a>
+              <span class="text-xs text-slate-500">После ошибки фокус переносится на сводку <code>#st-error-summary</code>.</span>
             </div>
           </form>
+        </article>
+
+        <!-- 5.4b Кабинет: временная недоступность данных -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-cab-unavail-title">
+          <h3 id="st-cab-unavail-title" class="m-0 text-base font-bold text-slate-900">Кабинет · данные временно недоступны</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Отдельное состояние загрузки займов: без технических деталей, с понятным следующим действием и повтором.</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <div id="st-cab-error" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Не удалось загрузить займы</p>
+                <p class="mt-0.5 mb-0">Данные кабинета временно недоступны. Проверьте подключение и попробуйте ещё раз — ваши займы не изменились.</p>
+              </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" class="btn btn-primary btn-sm min-h-10">Повторить</button>
+              <a href="#desktop-catalog" class="btn btn-outline btn-sm min-h-10 bg-white">В каталог</a>
+              <span class="text-xs text-slate-500">Статус объявляется через <code>aria-live</code>; при повторе кнопка блокируется до ответа.</span>
+            </div>
+          </div>
         </article>
 
         <!-- 5.5 Загрузка, успех, ошибка сервера -->
@@ -1189,5 +1799,1187 @@
   <footer class="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
     Дизайн-макет для ревью FND-04 · daisyUI 5 + Tailwind CSS 4 (CDN) · Вымышленные данные · Django Admin остаётся на Unfold
   </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DEMO_PASSWORD = "demo-password-2026";
+      const CSRF = "demo-csrf-token";
+      const COMMON_PASSWORDS = new Set([
+        "123456789012345",
+        "1234567890123456",
+        "passwordpassword",
+        "qwertyuiopasdfgh",
+        "qwertyuiopasdfghjkl",
+      ]);
+      const CATEGORIES = {
+        inf: "Информатика",
+        math: "Математика",
+        hist: "История",
+        lit: "Художественная литература",
+      };
+      const BOOKS = [
+        {
+          id: "algorithms",
+          title: "Основы алгоритмов и структур данных",
+          authors: ["А. П. Соколова", "И. В. Мельников"],
+          category: "inf",
+          isbn: "978-5-00000-001-2",
+          available: 2,
+        },
+        {
+          id: "discrete",
+          title: "Введение в дискретную математику",
+          authors: ["Е. С. Орлова"],
+          category: "math",
+          isbn: "978-5-00000-002-9",
+          available: 1,
+        },
+        {
+          id: "architecture",
+          title: "История отечественной архитектуры",
+          authors: ["Д. Н. Верещагин"],
+          category: "hist",
+          isbn: "978-5-00000-003-6",
+          available: 0,
+        },
+        {
+          id: "probability",
+          title: "Сборник задач по теории вероятностей",
+          authors: ["О. В. Гринёва"],
+          category: "math",
+          isbn: null,
+          available: 3,
+        },
+      ];
+
+      const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+      const esc = (value) =>
+        String(value ?? "").replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[char]);
+      const charLength = (value) => Array.from(value).length;
+      const iconCheck = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>`;
+      const iconX = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>`;
+      const iconAlert = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>`;
+      const iconSpinner = `<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>`;
+
+      const emptyRegisterValues = () => ({
+        username: "",
+        first_name: "",
+        last_name: "",
+        patronymic: "",
+        faculty: "",
+        group: "",
+      });
+
+      const initialState = () => ({
+        screen: "catalog",
+        loggedIn: false,
+        username: "",
+        catalog: {
+          q: "",
+          category: "",
+          available: "",
+          results: BOOKS.slice(),
+          loading: false,
+        },
+        selectedBookId: null,
+        bookLoading: false,
+        login: {
+          username: "",
+          errors: {},
+          general: null,
+          notice: null,
+          loading: false,
+          success: false,
+          retryable: false,
+        },
+        retryFailed: false,
+        register: {
+          values: emptyRegisterValues(),
+          errors: {},
+          general: null,
+          loading: false,
+          success: null,
+        },
+        recovery: {
+          errors: {},
+          general: null,
+          loading: false,
+          success: false,
+        },
+        cabinet: {
+          loading: false,
+          error: false,
+          message: "",
+        },
+        errorCode: "403",
+      });
+
+      let state = initialState();
+      let liveRegion = null;
+      let viewEl = null;
+      let authControlsEl = null;
+      let statusLineEl = null;
+
+      function bookAvailabilityBadge(book) {
+        const available = book.available > 0;
+        return `<span class="badge ${available ? "avail-yes" : "avail-no"} h-auto gap-1.5 whitespace-nowrap py-1">
+          ${available ? iconCheck : iconX}
+          ${available ? `Доступно: ${book.available} экз.` : "Нет в наличии"}
+        </span>`;
+      }
+
+      function bookCard(book) {
+        const authors = book.authors.length
+          ? `Автор${book.authors.length > 1 ? "ы" : ""}: ${esc(book.authors.join(", "))}`
+          : "Автор не указан";
+        return `<li>
+          <article class="card h-full border border-slate-200 bg-white shadow-sm" aria-labelledby="demo-book-${book.id}-title">
+            <div class="card-body gap-3 p-4 md:p-5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <span class="badge border-slate-200 bg-slate-50 text-slate-700">${esc(CATEGORIES[book.category])}</span>
+                ${bookAvailabilityBadge(book)}
+              </div>
+              <h4 id="demo-book-${book.id}-title" class="break-anywhere card-title text-base leading-snug text-slate-900 md:text-lg">${esc(book.title)}</h4>
+              <p class="break-anywhere m-0 text-sm text-slate-600">${authors}</p>
+              <p class="m-0 text-xs text-slate-500">${book.isbn ? `ISBN ${esc(book.isbn)}` : "ISBN не указан"}</p>
+              ${book.available === 0 ? '<p class="m-0 text-xs text-slate-600">Все экземпляры сейчас выданы или недоступны.</p>' : ""}
+              <div class="card-actions mt-1 justify-end">
+                <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white" data-demo-action="open-book" data-book-id="${book.id}" aria-label="Подробнее о книге «${esc(book.title)}»">Подробнее о книге</button>
+              </div>
+            </div>
+          </article>
+        </li>`;
+      }
+
+      function filterBooks(q, category, available) {
+        const needle = q.trim().toLowerCase();
+        return BOOKS.filter((book) => {
+          const matchesQuery =
+            !needle ||
+            book.title.toLowerCase().includes(needle) ||
+            book.authors.some((author) => author.toLowerCase().includes(needle));
+          const matchesCategory = !category || book.category === category;
+          const matchesAvailable = available !== "1" || book.available > 0;
+          return matchesQuery && matchesCategory && matchesAvailable;
+        });
+      }
+
+      function formFieldError(id, message) {
+        return `<p id="${id}" class="break-anywhere mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+          <span>${esc(message)}</span>
+        </p>`;
+      }
+
+      function summaryAlert(id, title, items, generalMessage) {
+        if (!generalMessage && items.length === 0) return "";
+        const list = items.length
+          ? `<ul class="mt-1 mb-0 list-disc pl-5">${items
+              .map((item) => `<li><a href="#${item.fieldId}" class="link font-medium text-red-900">${esc(item.label)}</a></li>`)
+              .join("")}</ul>`
+          : "";
+        return `<div id="${id}" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+          ${iconAlert}
+          <div>
+            <p class="m-0 font-semibold">${esc(title)}</p>
+            ${generalMessage ? `<p class="mt-0.5 mb-0">${esc(generalMessage)}</p>` : ""}
+            ${list}
+          </div>
+        </div>`;
+      }
+
+      function currentLoginView() {
+        const login = state.login;
+        if (login.success) {
+          return `<div class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+            <div id="demo-login-success" role="status" tabindex="-1" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <div>
+                <h2 class="m-0 text-lg font-bold text-slate-900">Вход выполнен</h2>
+                <p class="mt-1 mb-0">Вы вошли как <strong>${esc(state.username)}</strong>. Токены переданы только через защищённые HttpOnly cookies.</p>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary min-h-10" data-demo-action="go-cabinet">Открыть кабинет</button>
+              <button type="button" class="btn btn-outline min-h-10 bg-white" data-demo-action="go-catalog">В каталог</button>
+            </div>
+          </div>`;
+        }
+        const summaryItems = [];
+        if (login.errors.username) summaryItems.push({ fieldId: "demo-login-username", label: `Имя пользователя: ${login.errors.username}` });
+        if (login.errors.password) summaryItems.push({ fieldId: "demo-login-password", label: `Пароль: ${login.errors.password}` });
+        const summary = summaryAlert(
+          "demo-login-summary",
+          login.general ? "Не удалось войти" : "Форма не отправлена: проверьте ошибки в полях.",
+          summaryItems,
+          login.general,
+        );
+        const notice = login.notice
+          ? `<div role="status" class="mb-4 alert items-start border border-sky-200 bg-sky-50 text-sm text-sky-950">${iconAlert}<p class="m-0">${esc(login.notice)}</p></div>`
+          : "";
+        const buttonLabel = login.loading ? "Входим…" : login.general && login.retryable ? "Повторить вход" : "Войти";
+        return `<div class="mx-auto max-w-xl">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+            <h2 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Вход в личный кабинет</h2>
+            <p class="mt-1 text-sm text-slate-600">Локальный вход по username и паролю. Письма не отправляются.</p>
+            ${notice}
+            <form data-demo-form="login" method="post" action="#interactive-demo" class="m-0 mt-5 space-y-4" novalidate aria-label="Форма входа">
+              <input type="hidden" name="csrfmiddlewaretoken" value="${CSRF}">
+              ${summary}
+              <div>
+                <label for="demo-login-username" class="mb-1 block text-sm font-semibold text-slate-900">Имя пользователя (username)</label>
+                <input id="demo-login-username" name="username" type="text" value="${esc(login.username)}" class="input ${login.errors.username ? "field-invalid" : ""} min-h-11 w-full bg-white" autocomplete="username" autocapitalize="none" spellcheck="false" ${login.errors.username ? 'aria-invalid="true" aria-describedby="demo-login-username-error"' : ""} ${login.loading ? "disabled" : ""}>
+                ${login.errors.username ? formFieldError("demo-login-username-error", login.errors.username) : ""}
+              </div>
+              <div>
+                <label for="demo-login-password" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+                <input id="demo-login-password" name="password" type="password" value="" class="input ${login.errors.password ? "field-invalid" : ""} min-h-11 w-full bg-white" autocomplete="current-password" ${login.errors.password ? 'aria-invalid="true" aria-describedby="demo-login-password-error"' : ""} ${login.loading ? "disabled" : ""}>
+                ${login.errors.password ? formFieldError("demo-login-password-error", login.errors.password) : ""}
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" class="btn btn-primary min-h-11" ${login.loading ? 'disabled aria-disabled="true"' : ""}>
+                  ${login.loading ? iconSpinner : ""}${buttonLabel}
+                </button>
+                <button type="button" class="btn btn-ghost min-h-11" data-demo-action="go-register" ${login.loading ? "disabled" : ""}>Зарегистрироваться</button>
+              </div>
+              ${login.loading ? `<p id="demo-login-status" role="status" tabindex="-1" class="m-0 text-sm text-slate-600">Проверяем данные…</p>` : ""}
+              <p class="m-0 text-xs text-slate-500">Нет пароля? <button type="button" class="link font-semibold text-blue-800" data-demo-action="go-recovery">Восстановление доступа</button> — только по коду, который библиотекарь выдаёт очно.</p>
+            </form>
+          </div>
+        </div>`;
+      }
+
+      function currentRegisterView() {
+        const reg = state.register;
+        if (reg.success) {
+          return `<div class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+            <div id="demo-register-success" role="status" tabindex="-1" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <div>
+                <h2 class="m-0 text-lg font-bold text-slate-900">Аккаунт создан</h2>
+                <p class="mt-1 mb-0">Пользователь <strong>${esc(reg.success.username)}</strong> зарегистрирован с ролью читателя. Письмо не отправляется — войдите, чтобы открыть личный кабинет.</p>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary min-h-10" data-demo-action="go-login-after-register">Войти</button>
+              <button type="button" class="btn btn-outline min-h-10 bg-white" data-demo-action="go-catalog">В каталог</button>
+            </div>
+          </div>`;
+        }
+        const fields = [
+          { name: "username", label: "Имя пользователя (username)", id: "demo-reg-username", autocomplete: "username", extra: 'autocapitalize="none" spellcheck="false"', half: true },
+          { name: "last_name", label: "Фамилия", id: "demo-reg-last-name", autocomplete: "family-name", half: true },
+          { name: "first_name", label: "Имя", id: "demo-reg-first-name", autocomplete: "given-name", half: true },
+          { name: "patronymic", label: "Отчество (необязательно)", id: "demo-reg-patronymic", autocomplete: "additional-name", half: true },
+          { name: "faculty", label: "Факультет", id: "demo-reg-faculty", autocomplete: "organization", half: true },
+          { name: "group", label: "Группа", id: "demo-reg-group", autocomplete: "off", half: true },
+        ];
+        const summaryItems = Object.entries(reg.errors).map(([field, message]) => {
+          const meta = fields.find((item) => item.name === field);
+          return {
+            fieldId: meta ? meta.id : field === "password" ? "demo-reg-password" : field,
+            label: `${meta ? meta.label.replace(" (необязательно)", "") : "Пароль"}: ${message}`,
+          };
+        });
+        const summary = summaryAlert(
+          "demo-register-summary",
+          reg.general ? "Регистрация временно недоступна" : "Форма не отправлена: проверьте ошибки в полях.",
+          summaryItems,
+          reg.general,
+        );
+        const fieldsHtml = fields
+          .map((field) => {
+            const error = reg.errors[field.name];
+            const value = reg.values[field.name] || "";
+            return `<div>
+              <label for="${field.id}" class="mb-1 block text-sm font-semibold text-slate-900">${esc(field.label)}</label>
+              <input id="${field.id}" name="${field.name}" type="text" value="${esc(value)}" class="input ${error ? "field-invalid" : ""} min-h-11 w-full bg-white" autocomplete="${field.autocomplete}" ${field.extra || ""} ${error ? `aria-invalid="true" aria-describedby="${field.id}-error"` : ""} ${reg.loading ? "disabled" : ""}>
+              ${error ? formFieldError(`${field.id}-error`, error) : ""}
+            </div>`;
+          })
+          .join("");
+        const passwordError = reg.errors.password;
+        return `<div class="mx-auto max-w-2xl">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+            <h2 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Регистрация читателя</h2>
+            <p class="mt-1 text-sm text-slate-600">Открыта любому посетителю и не подтверждает членство в клубе. Email не запрашивается.</p>
+            <form data-demo-form="register" method="post" action="#interactive-demo" class="m-0 mt-5 space-y-4" novalidate aria-label="Форма регистрации">
+              <input type="hidden" name="csrfmiddlewaretoken" value="${CSRF}">
+              ${summary}
+              <div class="grid gap-3 sm:grid-cols-2">${fieldsHtml}</div>
+              <div>
+                <label for="demo-reg-password" class="mb-1 block text-sm font-semibold text-slate-900">Пароль</label>
+                <input id="demo-reg-password" name="password" type="password" value="" class="input ${passwordError ? "field-invalid" : ""} min-h-11 w-full bg-white" autocomplete="new-password" ${passwordError ? 'aria-invalid="true" aria-describedby="demo-reg-password-error"' : 'aria-describedby="demo-reg-password-hint"'} ${reg.loading ? "disabled" : ""}>
+                ${passwordError ? formFieldError("demo-reg-password-error", passwordError) : `<p id="demo-reg-password-hint" class="mt-1 text-xs text-slate-600">От 15 до 128 символов; пробелы и Unicode допустимы. Вставка и менеджеры паролей поддерживаются. После ошибки пароль не сохраняется.</p>`}
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" class="btn btn-primary min-h-11" ${reg.loading ? 'disabled aria-disabled="true"' : ""}>
+                  ${reg.loading ? iconSpinner : ""}${reg.loading ? "Создаём аккаунт…" : "Зарегистрироваться"}
+                </button>
+                <button type="button" class="btn btn-ghost min-h-11" data-demo-action="go-login" ${reg.loading ? "disabled" : ""}>Уже есть аккаунт</button>
+              </div>
+              ${reg.loading ? `<p id="demo-register-status" role="status" tabindex="-1" class="m-0 text-sm text-slate-600">Создаём аккаунт…</p>` : ""}
+            </form>
+          </div>
+        </div>`;
+      }
+
+      function currentRecoveryView() {
+        const recovery = state.recovery;
+        if (recovery.success) {
+          return `<div class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+            <div id="demo-recovery-success" role="status" tabindex="-1" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <div>
+                <h2 class="m-0 text-lg font-bold text-slate-900">Пароль изменён</h2>
+                <p class="mt-1 mb-0">Войдите заново с новым паролем. Прежние сессии завершены.</p>
+              </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary min-h-10" data-demo-action="go-login">Перейти ко входу</button>
+              <button type="button" class="btn btn-outline min-h-10 bg-white" data-demo-action="go-catalog">В каталог</button>
+            </div>
+          </div>`;
+        }
+        const errors = recovery.errors;
+        const summaryItems = [];
+        if (errors.code) summaryItems.push({ fieldId: "demo-recovery-code", label: `Код: ${errors.code}` });
+        if (errors.password) summaryItems.push({ fieldId: "demo-recovery-password", label: `Новый пароль: ${errors.password}` });
+        const summary = summaryAlert(
+          "demo-recovery-summary",
+          recovery.general ? "Не удалось изменить пароль" : "Форма не отправлена: проверьте ошибки в полях.",
+          summaryItems,
+          recovery.general,
+        );
+        return `<div class="mx-auto max-w-xl">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+            <h2 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Восстановление доступа</h2>
+            <p class="mt-1 text-sm text-slate-600">Код выдаёт библиотекарь или администратор очно после проверки личности. Письма не отправляются; код действует 15 минут.</p>
+            <ol class="mt-3 list-decimal space-y-1 pl-5 text-xs text-slate-600">
+              <li>Получите одноразовый код у сотрудника библиотеки.</li>
+              <li>Введите код и новый пароль ниже.</li>
+              <li>Войдите заново — прежние сессии завершатся.</li>
+            </ol>
+            <form data-demo-form="recovery" method="post" action="#interactive-demo" class="m-0 mt-5 space-y-4" novalidate aria-label="Форма восстановления доступа">
+              <input type="hidden" name="csrfmiddlewaretoken" value="${CSRF}">
+              ${summary}
+              <div>
+                <label for="demo-recovery-code" class="mb-1 block text-sm font-semibold text-slate-900">Код восстановления</label>
+                <input id="demo-recovery-code" name="code" type="text" value="" class="input ${errors.code ? "field-invalid" : ""} min-h-11 w-full bg-white" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-describedby="${errors.code ? "demo-recovery-code-error" : "demo-recovery-code-hint"}" ${recovery.loading ? "disabled" : ""} ${errors.code ? 'aria-invalid="true"' : ""}>
+                ${errors.code ? formFieldError("demo-recovery-code-error", errors.code) : `<p id="demo-recovery-code-hint" class="mt-1 text-xs text-slate-600">Код не сохраняется в форме после отправки.</p>`}
+              </div>
+              <div>
+                <label for="demo-recovery-password" class="mb-1 block text-sm font-semibold text-slate-900">Новый пароль</label>
+                <input id="demo-recovery-password" name="password" type="password" value="" class="input ${errors.password ? "field-invalid" : ""} min-h-11 w-full bg-white" autocomplete="new-password" aria-describedby="${errors.password ? "demo-recovery-password-error" : "demo-recovery-password-hint"}" ${recovery.loading ? "disabled" : ""} ${errors.password ? 'aria-invalid="true"' : ""}>
+                ${errors.password ? formFieldError("demo-recovery-password-error", errors.password) : `<p id="demo-recovery-password-hint" class="mt-1 text-xs text-slate-600">От 15 до 128 символов; пробелы и Unicode допустимы. Пароль не показывается повторно после ошибки.</p>`}
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" class="btn btn-primary min-h-11" ${recovery.loading ? 'disabled aria-disabled="true"' : ""}>
+                  ${recovery.loading ? iconSpinner : ""}${recovery.loading ? "Меняем пароль…" : "Установить новый пароль"}
+                </button>
+                <button type="button" class="btn btn-ghost min-h-11" data-demo-action="go-login" ${recovery.loading ? "disabled" : ""}>Ко входу</button>
+              </div>
+              ${recovery.loading ? `<p id="demo-recovery-status" role="status" tabindex="-1" class="m-0 text-sm text-slate-600">Проверяем код и новый пароль…</p>` : ""}
+            </form>
+          </div>
+        </div>`;
+      }
+
+      function loanCard(loan) {
+        const overdue = loan.status === "overdue";
+        const active = loan.status === "active";
+        const badge = overdue
+          ? `<span class="badge status-overdue-badge h-auto gap-1.5 whitespace-nowrap py-1">${iconAlert.replace("mt-0.5 ", "")}${esc(loan.badge)}</span>`
+          : active
+            ? `<span class="badge status-active-badge h-auto gap-1.5 whitespace-nowrap py-1">${esc(loan.badge)}</span>`
+            : `<span class="badge status-returned-badge h-auto whitespace-nowrap py-1">${esc(loan.badge)}</span>`;
+        if (!active && !overdue) {
+          return `<li><article class="card border border-slate-200 bg-white shadow-sm loan-history">
+            <div class="flex flex-wrap items-start justify-between gap-3 p-4">
+              <div class="min-w-0">
+                <h5 class="break-anywhere m-0 text-base font-semibold text-slate-900">${esc(loan.title)}</h5>
+                <p class="m-0 mt-0.5 text-sm text-slate-600">${esc(loan.authors)}</p>
+                <p class="m-0 mt-1 text-xs text-slate-500">Выдана ${esc(loan.issued)} · возвращена ${esc(loan.closed)}</p>
+              </div>
+              ${badge}
+            </div>
+          </article></li>`;
+        }
+        const className = overdue ? "loan-overdue" : "loan-active";
+        return `<li><article class="card border border-slate-200 bg-white shadow-sm ${className}">
+          <div class="card-body gap-3 p-4 md:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h5 class="break-anywhere m-0 text-base font-bold leading-snug text-slate-900 md:text-lg">${esc(loan.title)}</h5>
+                <p class="m-0 mt-0.5 text-sm text-slate-600">${esc(loan.authors)}</p>
+              </div>
+              ${badge}
+            </div>
+            <dl class="m-0 grid gap-3 rounded-lg ${overdue ? "bg-white/80" : "bg-slate-50"} p-3 text-sm sm:grid-cols-3">
+              <div><dt class="text-slate-500">Выдана</dt><dd class="m-0 mt-0.5 font-semibold text-slate-900">${esc(loan.issued)}</dd></div>
+              <div><dt class="text-slate-500">Срок возврата${overdue ? " истёк" : ""}</dt><dd class="m-0 mt-0.5 font-semibold ${overdue ? "text-red-800" : "text-slate-900"}">${esc(loan.due)}</dd></div>
+              <div><dt class="text-slate-500">${overdue ? "Просрочка" : "До срока"}</dt><dd class="m-0 mt-0.5 font-semibold ${overdue ? "text-red-800" : "text-slate-900"}">${esc(loan.remaining)}</dd></div>
+            </dl>
+            ${overdue ? '<p class="m-0 text-sm text-red-900"><strong>Что делать:</strong> верните книгу библиотекарю как можно скорее. Пока просроченный заём открыт, новая выдача книг невозможна.</p>' : ""}
+          </div>
+        </article></li>`;
+      }
+
+      function currentCabinetView() {
+        if (!state.loggedIn) {
+          state.screen = "login";
+          state.login.notice = "Войдите, чтобы открыть личный кабинет. Показаны только ваши займы.";
+          state.login.success = false;
+          state.login.loading = false;
+          return currentLoginView();
+        }
+        const cabinet = state.cabinet;
+        const accountLoans = [
+          { title: "Введение в дискретную математику", authors: "Автор: Е. С. Орлова", status: "overdue", badge: "Просрочен на 4 дня", issued: "2 декабря 2026", due: "12 декабря 2026", remaining: "4 дня" },
+          { title: "Основы алгоритмов и структур данных", authors: "Авторы: А. П. Соколова, И. В. Мельников", status: "active", badge: "Активен", issued: "4 декабря 2026", due: "18 декабря 2026", remaining: "2 дня" },
+          { title: "Сборник задач по теории вероятностей", authors: "Автор: О. В. Гринёва", status: "active", badge: "Активен", issued: "10 декабря 2026", due: "24 декабря 2026", remaining: "8 дней" },
+        ];
+        const historyLoans = [
+          { title: "История отечественной архитектуры", authors: "Автор: Д. Н. Верещагин", status: "returned", badge: "Возвращена", issued: "10 ноября 2026", closed: "2 декабря 2026" },
+          { title: "Основы алгоритмов и структур данных", authors: "Авторы: А. П. Соколова, И. В. Мельников", status: "returned", badge: "Возвращена", issued: "1 октября 2026", closed: "15 октября 2026" },
+        ];
+        let content = "";
+        if (cabinet.loading) {
+          content = `<div id="demo-cabinet-loading" role="status" tabindex="-1" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
+            ${iconSpinner}<span>Обновляем данные кабинета…</span>
+          </div>`;
+        } else if (cabinet.error) {
+          content = `<div id="demo-cabinet-error" role="alert" tabindex="-1" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-950">
+            ${iconAlert}
+            <div>
+              <h3 class="m-0 text-base font-bold text-slate-900">Не удалось загрузить займы</h3>
+              <p class="mt-1 mb-0">Данные кабинета временно недоступны. Проверьте подключение и попробуйте ещё раз — ваши займы не изменились.</p>
+            </div>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm min-h-10" data-demo-action="cabinet-retry">Повторить</button>
+            <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white" data-demo-action="go-catalog">В каталог</button>
+          </div>`;
+        } else {
+          content = `<div id="demo-cabinet-content" tabindex="-1">
+            <dl class="m-0 grid gap-3 sm:grid-cols-3">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4"><dt class="text-sm text-slate-600">Активных займов</dt><dd class="m-0 mt-1 text-3xl font-bold text-slate-900">3</dd></div>
+              <div class="rounded-xl border border-red-200 bg-red-50 p-4"><dt class="text-sm font-medium text-red-800">Просрочено</dt><dd class="m-0 mt-1 text-3xl font-bold text-red-800">1</dd></div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4"><dt class="text-sm text-slate-600">В истории</dt><dd class="m-0 mt-1 text-3xl font-bold text-slate-900">2</dd></div>
+            </dl>
+            <p class="mt-3 mb-0 text-xs text-slate-500">Просрочка рассчитана на 16 декабря 2026 по часовому поясу клуба. В день срока возврата заём ещё не просрочен.</p>
+            <div class="mt-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>
+              <p class="m-0"><strong>Как вернуть книгу.</strong> Возврат оформляет библиотекарь при физическом приёме. Продление займа в текущей версии не предусмотрено.</p>
+            </div>
+            <h3 id="demo-cabinet-current-heading" tabindex="-1" class="mt-6 flex items-center gap-2 text-lg font-bold text-slate-900">Текущие займы <span class="badge border-slate-300 bg-slate-100 text-slate-700">3</span></h3>
+            <ul class="m-0 mt-3 list-none space-y-3 p-0">${accountLoans.map(loanCard).join("")}</ul>
+            <h3 class="mt-6 flex items-center gap-2 text-lg font-bold text-slate-900">История займов <span class="badge border-slate-300 bg-slate-100 text-slate-700">2</span></h3>
+            <ul class="m-0 mt-3 list-none space-y-2.5 p-0">${historyLoans.map(loanCard).join("")}</ul>
+          </div>`;
+        }
+        return `<div class="mx-auto max-w-4xl">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Личный кабинет</h2>
+              <p class="mt-1 text-sm text-slate-600">Здравствуйте, <strong class="text-slate-900">${esc(state.username)}</strong>! Здесь только ваши займы и сроки возврата.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white" data-demo-action="cabinet-refresh" ${cabinet.loading ? 'disabled aria-disabled="true"' : ""}>${cabinet.loading ? iconSpinner : ""}${cabinet.loading ? "Обновляем…" : "Обновить данные"}</button>
+            </div>
+          </div>
+          ${cabinet.message ? `<p id="demo-cabinet-message" role="status" class="mt-3 mb-0 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">${esc(cabinet.message)}</p>` : ""}
+          <div class="mt-4" aria-live="polite">${content}</div>
+        </div>`;
+      }
+
+      function errorPageInfo(code) {
+        const pages = {
+          "403": {
+            title: "403 · Доступ запрещён",
+            heading: "У вас нет доступа к этому разделу",
+            text: "Войдите под подходящим аккаунтом или вернитесь к открытому каталогу. Чужие займы и привилегированные действия недоступны.",
+            actions: [
+              { label: "Войти", action: "go-login", primary: true },
+              { label: "В каталог", action: "go-catalog", primary: false },
+            ],
+          },
+          "404": {
+            title: "404 · Не найдено",
+            heading: "Страница не найдена",
+            text: "Возможно, адрес устарел или в нём опечатка. Откройте каталог или перейдите в личный кабинет после входа.",
+            actions: [
+              { label: "В каталог", action: "go-catalog", primary: true },
+              { label: "Войти в кабинет", action: "go-login", primary: false },
+            ],
+          },
+          "500": {
+            title: "500 · Ошибка сервера",
+            heading: "Не удалось открыть страницу",
+            text: "Мы уже разбираемся. Попробуйте обновить страницу или вернуться в каталог — данные не потеряны.",
+            actions: [
+              { label: "В каталог", action: "go-catalog", primary: true },
+              { label: "Повторить попытку", action: "retry-error", primary: false },
+            ],
+          },
+          "503": {
+            title: "503 · Временно недоступно",
+            heading: "Сервис временно недоступен",
+            text: "Вход, регистрация или обновление данных сейчас не работают. Каталог доступен без входа; попробуйте повторить действие позже.",
+            actions: [
+              { label: "Открыть каталог", action: "go-catalog", primary: true },
+              { label: "Повторить позже", action: "retry-error", primary: false },
+            ],
+          },
+        };
+        return pages[code] || pages["404"];
+      }
+
+      function currentErrorsView() {
+        const info = errorPageInfo(state.errorCode);
+        const buttons = ["403", "404", "500", "503"]
+          .map((code) => {
+            const active = code === state.errorCode;
+            return `<button type="button" class="btn btn-sm min-h-10 ${active ? "btn-primary" : "btn-outline bg-white"}" data-demo-action="set-error" data-error-code="${code}" ${active ? 'aria-pressed="true"' : 'aria-pressed="false"'}>${code}</button>`;
+          })
+          .join("");
+        const actions = info.actions
+          .map((item) => `<button type="button" class="btn btn-sm min-h-10 ${item.primary ? "btn-primary" : "btn-outline bg-white"}" data-demo-action="${item.action}">${esc(item.label)}</button>`)
+          .join("");
+        return `<div class="mx-auto max-w-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Страницы ошибок</h2>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Код ошибки">${buttons}</div>
+          </div>
+          <section class="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="demo-error-heading">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="badge border-red-300 bg-red-50 font-bold text-red-950">${esc(info.title)}</span>
+              ${iconAlert.replace("mt-0.5 ", "")}
+            </div>
+            <h3 id="demo-error-heading" tabindex="-1" class="mt-3 text-xl font-bold text-slate-900">${esc(info.heading)}</h3>
+            <p class="mt-1 text-sm text-slate-600">${esc(info.text)}</p>
+            <div class="mt-4 flex flex-wrap gap-2">${actions}</div>
+            <p class="mt-3 mb-0 text-xs text-slate-500">Без stack trace, кодов инфраструктуры и технических деталей.</p>
+          </section>
+        </div>`;
+      }
+
+      function bookDetailView() {
+        const book = BOOKS.find((item) => item.id === state.selectedBookId);
+        if (!book) {
+          return `<div class="mx-auto max-w-3xl">
+            <div id="demo-book-loading" role="status" tabindex="-1" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">${iconSpinner}<span>Открываем страницу книги…</span></div>
+          </div>`;
+        }
+        if (state.bookLoading) {
+          return `<div class="mx-auto max-w-3xl">
+            <div id="demo-book-loading" role="status" tabindex="-1" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">${iconSpinner}<span>Открываем страницу книги…</span></div>
+          </div>`;
+        }
+        const available = book.available > 0;
+        return `<div class="mx-auto max-w-3xl">
+          <button type="button" class="link font-semibold text-blue-800" data-demo-action="go-catalog">← Назад в каталог</button>
+          <article class="mt-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="demo-book-detail-title">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <span class="badge border-slate-200 bg-slate-50 text-slate-700">${esc(CATEGORIES[book.category])}</span>
+              <span class="badge ${available ? "avail-yes" : "avail-no"} h-auto gap-1.5 whitespace-nowrap py-1">${available ? iconCheck : iconX}${available ? `Доступно: ${book.available} экз.` : "Нет свободных экземпляров"}</span>
+            </div>
+            <h2 id="demo-book-detail-title" tabindex="-1" class="break-anywhere mt-3 text-2xl font-bold leading-tight text-slate-900 md:text-3xl">${esc(book.title)}</h2>
+            <dl class="m-0 mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+              <div><dt class="text-slate-500">Авторы</dt><dd class="break-anywhere m-0 mt-0.5 font-semibold text-slate-900">${book.authors.length ? esc(book.authors.join(", ")) : "Автор не указан"}</dd></div>
+              <div><dt class="text-slate-500">Категория</dt><dd class="m-0 mt-0.5 font-semibold text-slate-900">${esc(CATEGORIES[book.category])}</dd></div>
+              <div><dt class="text-slate-500">ISBN</dt><dd class="m-0 mt-0.5 font-semibold text-slate-900">${book.isbn ? esc(book.isbn) : "ISBN не указан"}</dd></div>
+            </dl>
+            <div class="mt-4 flex items-start gap-3 rounded-xl border ${available ? "border-emerald-300 bg-emerald-50 text-emerald-950" : "border-red-300 bg-red-50 text-red-950"} p-4 text-sm">
+              ${available ? iconCheck : iconAlert.replace("mt-0.5 ", "")}
+              <div>
+                <p class="m-0 font-semibold">${available ? "Есть свободные экземпляры" : "Сейчас книгу взять нельзя"}</p>
+                <p class="mt-1 mb-0">${available ? "Книгу выдаёт библиотекарь при личном визите. Бронирование и очередь в этой версии не предусмотрены." : "Все экземпляры выданы или недоступны. Доступность обновится, когда экземпляр вернут — проверьте книгу позже."}</p>
+              </div>
+            </div>
+            <p class="mt-3 mb-0 text-xs text-slate-500">Публичный просмотр: только название, авторы, категория, ISBN и доступность. Номера экземпляров, займы и данные читателей не показываются.</p>
+          </article>
+        </div>`;
+      }
+
+      function currentCatalogView() {
+        const catalog = state.catalog;
+        const categoryOptions = Object.entries(CATEGORIES)
+          .map(([value, label]) => `<option value="${value}" ${catalog.category === value ? "selected" : ""}>${esc(label)}</option>`)
+          .join("");
+        let results = "";
+        if (catalog.loading) {
+          results = `<div id="demo-catalog-loading" role="status" tabindex="-1" class="mt-6 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">${iconSpinner}<span>Загружаем каталог…</span></div>`;
+        } else if (catalog.results !== null) {
+          const hasFilters = Boolean(catalog.q.trim() || catalog.category || catalog.available);
+          if (catalog.results.length === 0) {
+            const queryText = catalog.q.trim();
+            results = `<div class="mt-6 rounded-xl border border-slate-200 bg-white p-6 text-center" role="status" aria-live="polite">
+              <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-200 text-slate-700" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-6"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg></div>
+              <h3 id="demo-results-heading" tabindex="-1" class="mt-3 text-lg font-bold text-slate-900">${hasFilters ? "Ничего не найдено" : "Каталог пока пуст"}</h3>
+              <p class="mx-auto mt-1 max-w-md text-sm text-slate-600">${hasFilters ? (queryText ? `По запросу <strong class="break-anywhere text-slate-900">«${esc(queryText)}»</strong> книг нет. Проверьте написание или измените фильтры.` : "По выбранным фильтрам книг нет. Измените категорию или наличие.") : "В каталоге ещё нет книг. Они появятся здесь, когда библиотекарь добавит их в систему."}</p>
+              ${hasFilters ? '<button type="button" class="btn btn-primary btn-sm mt-4 min-h-10" data-demo-action="reset-filters">Сбросить фильтры</button>' : ""}
+            </div>`;
+          } else {
+            results = `<div class="mt-6" aria-live="polite">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3 id="demo-results-heading" tabindex="-1" class="m-0 text-base font-bold text-slate-900">Найдено книг: ${catalog.results.length}</h3>
+                <span class="text-xs text-slate-500">Сортировка: по названию</span>
+              </div>
+              <ul class="m-0 mt-4 grid list-none gap-4 p-0 md:grid-cols-2">${catalog.results.map(bookCard).join("")}</ul>
+            </div>`;
+          }
+        }
+        return `<div class="mx-auto max-w-5xl">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="m-0 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">Каталог книг</h2>
+              <p class="mt-1 text-sm text-slate-600">Открытые сведения доступны без входа. Доступность меняется после выдачи и возврата.</p>
+            </div>
+            <span class="whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">Демо-дата: 16 декабря 2026</span>
+          </div>
+          <form data-demo-form="catalog" method="get" action="#interactive-demo" class="m-0 mt-4 rounded-2xl border border-slate-200 bg-white p-4" aria-label="Поиск и фильтры каталога">
+            <div class="grid gap-3 md:grid-cols-12 md:items-end">
+              <div class="md:col-span-5">
+                <label for="demo-catalog-q" class="mb-1 block text-sm font-semibold text-slate-900">Поиск по названию или автору</label>
+                <input id="demo-catalog-q" name="q" type="search" value="${esc(catalog.q)}" class="input min-h-11 w-full bg-white" placeholder="Например: алгоритмы или Соколова" autocomplete="off" ${catalog.loading ? "disabled" : ""}>
+              </div>
+              <div class="md:col-span-3">
+                <label for="demo-catalog-category" class="mb-1 block text-sm font-semibold text-slate-900">Категория</label>
+                <select id="demo-catalog-category" name="category" class="select min-h-11 w-full bg-white" ${catalog.loading ? "disabled" : ""}>
+                  <option value="" ${catalog.category === "" ? "selected" : ""}>Все категории</option>
+                  ${categoryOptions}
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label for="demo-catalog-available" class="mb-1 block text-sm font-semibold text-slate-900">Наличие</label>
+                <select id="demo-catalog-available" name="available" class="select min-h-11 w-full bg-white" ${catalog.loading ? "disabled" : ""}>
+                  <option value="" ${catalog.available === "" ? "selected" : ""}>Все книги</option>
+                  <option value="1" ${catalog.available === "1" ? "selected" : ""}>Только доступные</option>
+                </select>
+              </div>
+              <div class="flex gap-2 md:col-span-2">
+                <button type="submit" class="btn btn-primary min-h-11 flex-1" ${catalog.loading ? 'disabled aria-disabled="true"' : ""}>${catalog.loading ? iconSpinner : ""}${catalog.loading ? "Ищем…" : "Найти"}</button>
+                <button type="button" class="btn btn-outline min-h-11 bg-white" data-demo-action="reset-filters" ${catalog.loading ? "disabled" : ""}>Сбросить</button>
+              </div>
+            </div>
+            <p class="mt-3 mb-0 text-xs text-slate-600">Поиск идёт по названию книги и имени автора: частичное совпадение, регистр не важен, пробелы по краям отбрасываются. «Только доступные» оставляет книги, у которых есть хотя бы один свободный экземпляр.</p>
+          </form>
+          <div id="demo-catalog-results" aria-busy="${catalog.loading ? "true" : "false"}">${results}</div>
+        </div>`;
+      }
+
+      function viewForCurrentScreen() {
+        switch (state.screen) {
+          case "book":
+            return bookDetailView();
+          case "login":
+            return currentLoginView();
+          case "register":
+            return currentRegisterView();
+          case "recovery":
+            return currentRecoveryView();
+          case "cabinet":
+            return currentCabinetView();
+          case "errors":
+            return currentErrorsView();
+          case "logout":
+            return `<div class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+              <div id="demo-logout-heading" role="status" tabindex="-1" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                <div>
+                  <h2 class="m-0 text-lg font-bold text-slate-900">Вы вышли из аккаунта</h2>
+                  <p class="mt-1 mb-0">Сессия завершена. Войдите снова, чтобы открыть личный кабинет.</p>
+                </div>
+              </div>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary min-h-10" data-demo-action="go-login">Войти снова</button>
+                <button type="button" class="btn btn-outline min-h-10 bg-white" data-demo-action="go-catalog">В каталог</button>
+              </div>
+            </div>`;
+          case "catalog":
+          default:
+            return currentCatalogView();
+        }
+      }
+
+      function renderAuthControls() {
+        if (!authControlsEl) return;
+        if (state.loggedIn) {
+          authControlsEl.innerHTML = `<span class="text-sm text-slate-600">Читатель: <strong class="text-slate-900">${esc(state.username)}</strong></span>
+            <form data-demo-form="logout" method="post" action="#interactive-demo" class="m-0">
+              <input type="hidden" name="csrfmiddlewaretoken" value="${CSRF}">
+              <button type="submit" class="btn btn-ghost btn-sm min-h-10">Выйти</button>
+            </form>`;
+        } else {
+          authControlsEl.innerHTML = `<button type="button" class="btn btn-outline btn-sm min-h-10 bg-white" data-demo-action="go-login">Войти</button>
+            <button type="button" class="btn btn-primary btn-sm min-h-10" data-demo-action="go-register">Регистрация</button>`;
+        }
+      }
+
+      function updateStatusLine() {
+        if (!statusLineEl) return;
+        const labels = {
+          catalog: "каталог",
+          book: "страница книги",
+          login: "вход",
+          register: "регистрация",
+          recovery: "восстановление",
+          cabinet: "кабинет",
+          errors: "страницы ошибок",
+          logout: "выход выполнен",
+        };
+        const auth = state.loggedIn ? `вы вошли как ${state.username}` : "гостевой режим";
+        statusLineEl.textContent = `Экран: ${labels[state.screen] || state.screen} · ${auth}`;
+      }
+
+      function render(options = {}) {
+        renderAuthControls();
+        viewEl.innerHTML = viewForCurrentScreen();
+        updateStatusLine();
+        if (options.focus) {
+          const target = document.querySelector(options.focus);
+          if (target && typeof target.focus === "function") {
+            target.focus();
+          }
+        }
+      }
+
+      function announce(message) {
+        if (!liveRegion) return;
+        liveRegion.textContent = "";
+        window.setTimeout(() => {
+          if (liveRegion) liveRegion.textContent = message;
+        }, 30);
+      }
+
+      function goTo(screen, options = {}) {
+        if (screen === "login") {
+          state.login.success = false;
+          state.login.notice = options.notice || null;
+          state.login.general = null;
+          state.login.errors = {};
+          state.login.loading = false;
+        }
+        if (screen === "register") {
+          state.register.success = null;
+          state.register.general = null;
+          state.register.errors = {};
+          state.register.loading = false;
+        }
+        if (screen === "recovery") {
+          state.recovery.success = false;
+          state.recovery.general = null;
+          state.recovery.errors = {};
+          state.recovery.loading = false;
+        }
+        state.screen = screen;
+        render({ focus: options.focus });
+      }
+
+      async function submitCatalogSearch(q, category, available) {
+        if (state.catalog.loading) return;
+        state.screen = "catalog";
+        state.catalog.q = q;
+        state.catalog.category = category;
+        state.catalog.available = available;
+        state.catalog.loading = true;
+        render({ focus: "#demo-catalog-loading" });
+        announce("Загружаем каталог…");
+        await sleep(550);
+        const results = filterBooks(q, category, available);
+        state.catalog.loading = false;
+        state.catalog.results = results;
+        render({ focus: "#demo-results-heading" });
+        announce(results.length > 0 ? `Найдено книг: ${results.length}` : "Ничего не найдено");
+      }
+
+      async function openBook(bookId) {
+        state.selectedBookId = bookId;
+        state.screen = "book";
+        state.bookLoading = true;
+        render({ focus: "#demo-book-loading" });
+        announce("Открываем страницу книги…");
+        await sleep(400);
+        state.bookLoading = false;
+        render({ focus: "#demo-book-detail-title" });
+        announce("Страница книги открыта");
+      }
+
+      async function submitLogin(username, password) {
+        if (state.login.loading) return;
+        const cleanUsername = username.trim();
+        const errors = {};
+        if (!cleanUsername) errors.username = "Введите имя пользователя.";
+        if (!password) errors.password = "Введите пароль.";
+        state.login.username = cleanUsername;
+        state.login.errors = {};
+        state.login.general = null;
+        state.login.notice = null;
+        state.login.retryable = false;
+        state.login.success = false;
+        state.login.loading = true;
+        render({ focus: "#demo-login-status" });
+        announce("Проверяем данные…");
+        await sleep(450);
+        if (Object.keys(errors).length > 0) {
+          state.login.loading = false;
+          state.login.errors = errors;
+          render({ focus: "#demo-login-summary" });
+          announce("Форма не отправлена: проверьте ошибки в полях.");
+          return;
+        }
+        await sleep(100);
+        state.login.loading = false;
+        if (cleanUsername === "retry_reader" && !state.retryFailed) {
+          state.retryFailed = true;
+          state.login.general = "Не удалось войти: сервис входа временно недоступен. Введите пароль ещё раз и повторите попытку.";
+          state.login.retryable = true;
+          state.login.errors = {};
+          render({ focus: "#demo-login-summary" });
+          announce("Вход временно недоступен. Попробуйте ещё раз.");
+          return;
+        }
+        const success =
+          (cleanUsername === "demo_reader" && password === DEMO_PASSWORD) ||
+          (cleanUsername === "retry_reader" && state.retryFailed);
+        if (success) {
+          state.loggedIn = true;
+          state.username = cleanUsername;
+          state.login.success = true;
+          state.login.username = "";
+          state.login.general = null;
+          state.login.errors = {};
+          state.login.retryable = false;
+          render({ focus: "#demo-login-success" });
+          announce(`Вход выполнен. Вы вошли как ${cleanUsername}.`);
+          return;
+        }
+        // «inactive_reader» и неверный пароль дают одинаковый общий ответ (AC-AUTH-02).
+        state.login.general = "Не удалось войти. Проверьте имя пользователя и пароль.";
+        state.login.retryable = false;
+        state.login.errors = {};
+        render({ focus: "#demo-login-summary" });
+        announce("Не удалось войти. Проверьте имя пользователя и пароль.");
+      }
+
+      async function submitRegister(rawValues, password) {
+        if (state.register.loading) return;
+        const values = {
+          username: String(rawValues.username || "").trim(),
+          first_name: String(rawValues.first_name || "").trim(),
+          last_name: String(rawValues.last_name || "").trim(),
+          patronymic: String(rawValues.patronymic || "").trim(),
+          faculty: String(rawValues.faculty || "").trim(),
+          group: String(rawValues.group || "").trim(),
+        };
+        state.screen = "register";
+        state.register.values = values;
+        state.register.success = null;
+        state.register.general = null;
+        const errors = {};
+        if (!values.username) errors.username = "Введите имя пользователя.";
+        else if (["demo_reader", "taken_user", "inactive_reader"].includes(values.username.toLowerCase())) {
+          errors.username = "Это имя пользователя уже занято. Выберите другое — регистр букв не важен.";
+        }
+        if (!values.first_name) errors.first_name = "Укажите имя.";
+        if (!values.last_name) errors.last_name = "Укажите фамилию.";
+        if (!values.faculty) errors.faculty = "Укажите факультет.";
+        if (!values.group) errors.group = "Укажите группу.";
+        const passwordValue = String(password || "");
+        if (!passwordValue) errors.password = "Введите пароль.";
+        else if (charLength(passwordValue) < 15 || charLength(passwordValue) > 128) {
+          errors.password = "Пароль должен содержать от 15 до 128 символов. Пробелы и Unicode допустимы; ограничений на состав символов нет.";
+        } else if (COMMON_PASSWORDS.has(passwordValue.toLowerCase())) {
+          errors.password = "Этот пароль слишком распространён. Выберите другой.";
+        }
+        state.register.errors = {};
+        state.register.loading = true;
+        render({ focus: "#demo-register-status" });
+        announce("Создаём аккаунт…");
+        await sleep(500);
+        if (Object.keys(errors).length > 0) {
+          state.register.loading = false;
+          state.register.errors = errors;
+          render({ focus: "#demo-register-summary" });
+          announce("Форма не отправлена: проверьте ошибки в полях.");
+          return;
+        }
+        await sleep(100);
+        state.register.loading = false;
+        if (values.username.toLowerCase() === "ratelimit_user") {
+          state.register.general = "Регистрация временно недоступна. Попробуйте ещё раз позже. Аккаунт не создан.";
+          render({ focus: "#demo-register-summary" });
+          announce("Регистрация временно недоступна. Попробуйте позже.");
+          return;
+        }
+        state.register.success = { username: values.username };
+        render({ focus: "#demo-register-success" });
+        announce(`Аккаунт ${values.username} создан.`);
+      }
+
+      async function submitRecovery(codeValue, passwordValue) {
+        if (state.recovery.loading) return;
+        const code = String(codeValue || "").trim();
+        const password = String(passwordValue || "");
+        const errors = {};
+        if (!code) errors.code = "Введите код восстановления.";
+        else if (code === "EXPIRED24") errors.code = "Срок действия кода истёк (15 минут). Получите новый код у библиотекаря.";
+        else if (code === "USED2026") errors.code = "Код уже использован. Получите новый код у библиотекаря.";
+        else if (code !== "K7M2P9Q4") errors.code = "Код недействителен. Проверьте ввод или получите новый код у библиотекаря.";
+        if (!password) errors.password = "Введите новый пароль.";
+        else if (charLength(password) < 15 || charLength(password) > 128) {
+          errors.password = "Пароль должен содержать от 15 до 128 символов. Пробелы и Unicode допустимы.";
+        } else if (COMMON_PASSWORDS.has(password.toLowerCase())) {
+          errors.password = "Этот пароль слишком распространён. Выберите другой.";
+        }
+        state.recovery.success = false;
+        state.recovery.general = null;
+        state.recovery.errors = {};
+        state.recovery.loading = true;
+        render({ focus: "#demo-recovery-status" });
+        announce("Проверяем код и новый пароль…");
+        await sleep(550);
+        if (Object.keys(errors).length > 0) {
+          state.recovery.loading = false;
+          state.recovery.errors = errors;
+          render({ focus: "#demo-recovery-summary" });
+          announce("Не удалось изменить пароль. Проверьте ошибки в полях.");
+          return;
+        }
+        state.recovery.loading = false;
+        state.recovery.success = true;
+        render({ focus: "#demo-recovery-success" });
+        announce("Пароль изменён. Войдите заново.");
+      }
+
+      async function refreshCabinet(simulateError = false) {
+        if (state.cabinet.loading) return;
+        state.screen = "cabinet";
+        state.cabinet.loading = true;
+        state.cabinet.error = false;
+        state.cabinet.message = "";
+        render({ focus: "#demo-cabinet-loading" });
+        announce("Обновляем данные кабинета…");
+        await sleep(550);
+        state.cabinet.loading = false;
+        if (simulateError) {
+          state.cabinet.error = true;
+          render({ focus: "#demo-cabinet-error" });
+          announce("Не удалось загрузить займы. Попробуйте повторить.");
+          return;
+        }
+        state.cabinet.error = false;
+        state.cabinet.message = "Данные кабинета обновлены.";
+        render({ focus: "#demo-cabinet-current-heading" });
+        announce("Данные кабинета обновлены.");
+      }
+
+      function resetDemo() {
+        state = initialState();
+        render();
+        announce("Демо сброшено.");
+      }
+
+      async function runPreset(name) {
+        if (name === "search-found") {
+          state.catalog.q = "Соколова";
+          state.catalog.category = "";
+          state.catalog.available = "";
+          state.screen = "catalog";
+          await submitCatalogSearch("Соколова", "", "");
+        } else if (name === "search-empty") {
+          state.catalog.q = "квантовая механика";
+          state.catalog.category = "";
+          state.catalog.available = "";
+          state.screen = "catalog";
+          await submitCatalogSearch("квантовая механика", "", "");
+        } else if (name === "form-errors") {
+          const values = { username: "demo_reader", last_name: "Соколова", first_name: "Анна", patronymic: "Ивановна", faculty: "Прикладная математика", group: "ПМ-24-1" };
+          await submitRegister(values, "short");
+        } else if (name === "form-retry") {
+          state.screen = "login";
+          state.login.username = "retry_reader";
+          state.retryFailed = false;
+          render();
+          await submitLogin("retry_reader", DEMO_PASSWORD);
+        } else if (name === "cabinet-fail") {
+          state.loggedIn = true;
+          state.username = "demo_reader";
+          state.screen = "cabinet";
+          state.cabinet.error = false;
+          state.cabinet.message = "";
+          await refreshCabinet(true);
+        }
+      }
+
+      function handleDemoClick(event) {
+        const navButton = event.target.closest("[data-demo-nav]");
+        if (navButton) {
+          const target = navButton.getAttribute("data-demo-nav");
+          if (target === "reset") {
+            resetDemo();
+            return;
+          }
+          if (target === "catalog") goTo("catalog", { focus: "#demo-view" });
+          else if (target === "login") goTo("login", { focus: "#demo-login-username" });
+          else if (target === "register") goTo("register", { focus: "#demo-reg-username" });
+          else if (target === "recovery") goTo("recovery", { focus: "#demo-recovery-code" });
+          else if (target === "cabinet") {
+            if (!state.loggedIn) {
+              state.loggedIn = true;
+              state.username = "demo_reader";
+            }
+            state.screen = "cabinet";
+            state.cabinet.error = false;
+            state.cabinet.message = "";
+            render({ focus: "#demo-cabinet-current-heading" });
+            announce("Открыт личный кабинет.");
+          } else if (target === "errors") {
+            state.screen = "errors";
+            render({ focus: "#demo-error-heading" });
+            announce("Открыты страницы ошибок.");
+          }
+          return;
+        }
+        const presetButton = event.target.closest("[data-demo-preset]");
+        if (presetButton) {
+          void runPreset(presetButton.getAttribute("data-demo-preset"));
+          return;
+        }
+        const actionEl = event.target.closest("[data-demo-action]");
+        if (!actionEl) return;
+        const action = actionEl.getAttribute("data-demo-action");
+        if (action === "go-catalog") {
+          state.screen = "catalog";
+          render({ focus: "#demo-results-heading" });
+          announce("Открыт каталог.");
+        } else if (action === "go-login") {
+          goTo("login", { focus: "#demo-login-username" });
+        } else if (action === "go-login-after-register") {
+          const username = state.register.success && state.register.success.username ? state.register.success.username : "";
+          state.register.success = null;
+          state.login.username = username;
+          state.login.success = false;
+          state.login.general = null;
+          state.login.errors = {};
+          state.login.notice = null;
+          state.screen = "login";
+          render({ focus: "#demo-login-username" });
+        } else if (action === "go-register") {
+          goTo("register", { focus: "#demo-reg-username" });
+        } else if (action === "go-recovery") {
+          goTo("recovery", { focus: "#demo-recovery-code" });
+        } else if (action === "go-cabinet") {
+          if (!state.loggedIn) {
+            goTo("login", { notice: "Войдите, чтобы открыть личный кабинет. Показаны только ваши займы.", focus: "#demo-login-username" });
+          } else {
+            state.screen = "cabinet";
+            state.cabinet.error = false;
+            state.cabinet.message = "";
+            render({ focus: "#demo-cabinet-current-heading" });
+            announce("Открыт личный кабинет.");
+          }
+        } else if (action === "open-book") {
+          void openBook(actionEl.getAttribute("data-book-id"));
+        } else if (action === "reset-filters") {
+          state.catalog.q = "";
+          state.catalog.category = "";
+          state.catalog.available = "";
+          state.catalog.results = BOOKS.slice();
+          state.catalog.loading = false;
+          state.screen = "catalog";
+          render({ focus: "#demo-catalog-q" });
+          announce("Фильтры сброшены. Показаны все книги каталога.");
+        } else if (action === "cabinet-refresh") {
+          void refreshCabinet(false);
+        } else if (action === "cabinet-retry") {
+          void refreshCabinet(false);
+        } else if (action === "set-error") {
+          state.errorCode = actionEl.getAttribute("data-error-code") || "404";
+          render({ focus: "#demo-error-heading" });
+          announce(`Открыта страница ошибки ${state.errorCode}.`);
+        } else if (action === "retry-error") {
+          announce("Повторная попытка: в приложении это обновление запроса или переход в каталог.");
+          state.screen = "catalog";
+          state.catalog.results = BOOKS.slice();
+          render({ focus: "#demo-results-heading" });
+        }
+      }
+
+      function handleDemoSubmit(event) {
+        const form = event.target.closest("form[data-demo-form]");
+        if (!form) return;
+        event.preventDefault();
+        const kind = form.getAttribute("data-demo-form");
+        if (kind === "catalog") {
+          const data = new FormData(form);
+          void submitCatalogSearch(String(data.get("q") || ""), String(data.get("category") || ""), String(data.get("available") || ""));
+        } else if (kind === "login") {
+          const data = new FormData(form);
+          void submitLogin(String(data.get("username") || ""), String(data.get("password") || ""));
+        } else if (kind === "register") {
+          const data = new FormData(form);
+          const values = {
+            username: String(data.get("username") || ""),
+            first_name: String(data.get("first_name") || ""),
+            last_name: String(data.get("last_name") || ""),
+            patronymic: String(data.get("patronymic") || ""),
+            faculty: String(data.get("faculty") || ""),
+            group: String(data.get("group") || ""),
+          };
+          void submitRegister(values, String(data.get("password") || ""));
+        } else if (kind === "recovery") {
+          const data = new FormData(form);
+          void submitRecovery(String(data.get("code") || ""), String(data.get("password") || ""));
+        } else if (kind === "logout") {
+          state.loggedIn = false;
+          state.username = "";
+          state.login.success = false;
+          state.login.username = "";
+          state.login.general = null;
+          state.login.errors = {};
+          state.login.notice = null;
+          state.register.success = null;
+          state.cabinet.error = false;
+          state.cabinet.message = "";
+          state.screen = "logout";
+          render({ focus: "#demo-logout-heading" });
+          announce("Вы вышли из аккаунта.");
+        }
+      }
+
+      function initDemo() {
+        viewEl = document.getElementById("demo-view");
+        authControlsEl = document.getElementById("demo-auth-controls");
+        liveRegion = document.getElementById("demo-live");
+        statusLineEl = document.getElementById("demo-status-line");
+        if (!viewEl || !authControlsEl || !liveRegion || !statusLineEl) return;
+        document.addEventListener("click", handleDemoClick);
+        document.addEventListener("submit", handleDemoSubmit);
+        // Статические формы макета не отправляются на сервер: интерактивность только в демо выше.
+        document.querySelectorAll("form").forEach((form) => {
+          if (!form.closest("#demo-app")) {
+            form.addEventListener("submit", (event) => event.preventDefault());
+          }
+        });
+        render({ focus: null });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initDemo);
+      } else {
+        initDemo();
+      }
+    })();
+  </script>
 </body>
 </html>
