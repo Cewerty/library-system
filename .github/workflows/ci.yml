@@ -44,7 +44,6 @@ jobs:
           --health-timeout 3s
           --health-retries 12
     env:
-      DJANGO_SETTINGS_MODULE: config.settings.dev
       DJANGO_DEBUG: "false"
       DJANGO_SECRET_KEY: ci-only-secret-key-that-is-long-enough-for-validation-1234567890
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
