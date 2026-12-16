@@ -93,7 +93,7 @@ jobs:
       - name: Install pinned Go security tools
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-          go install github.com/gitleaks/gitleaks/v8@v8.30.1
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies from lockfiles
