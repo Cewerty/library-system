@@ -1,0 +1,18 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test-only placeholder credentials and local/generated files"
+paths = [
+  '''^\.env\.example$''',
+  '''^\.env$''',
+  '''^\.github/workflows/ci\.yml$''',
+  '''^\.venv/''',
+  '''^node_modules/''',
+  '''^static/dist/''',
+  '''^staticfiles/''',
+  '''^\.pytest_cache/''',
+  '''^\.ruff_cache/''',
+  '''(^|/)__pycache__/''',
+  '''^\.requirements-audit\.txt$''',
+]

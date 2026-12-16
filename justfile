@@ -1,0 +1,93 @@
+set windows-shell := ["cmd.exe", "/c"]
+set dotenv-load := true
+
+npm := if os() == "windows" { "npm.cmd" } else { "npm" }
+
+default:
+    @just --list
+
+# Install Python and Node dependencies exactly from lockfiles.
+install:
+    uv sync --locked
+    {{npm}} ci
+
+# Ruff lint and formatting check.
+lint:
+    uv run ruff check .
+    uv run ruff format --check .
+
+# Apply safe Ruff fixes and formatting locally.
+format:
+    uv run ruff check --fix .
+    uv run ruff format .
+
+# Pyright strict for Python application code and tests.
+typecheck:
+    uv run pyright
+
+# TypeScript strict check (no emit).
+typecheck-js:
+    {{npm}} run typecheck
+
+# Django system checks.
+django-check:
+    uv run python manage.py check
+
+# Fail if model changes have no committed migration.
+migrations-check:
+    uv run python manage.py makemigrations --check --dry-run
+
+# Apply migrations to the configured PostgreSQL database (requires compose-up).
+migrate:
+    uv run python manage.py migrate --noinput
+
+# Production Vite/Tailwind build including daisyUI.
+build-frontend:
+    {{npm}} run build
+
+# Fast local gate that does not need PostgreSQL/Valkey.
+check: lint typecheck typecheck-js django-check migrations-check build-frontend
+
+# Full test suite (integration tests require real PostgreSQL/Valkey).
+test:
+    uv run pytest --cov=config --cov-branch --cov-report=term-missing
+
+# Unit tests only, for machines without Compose runtime.
+test-unit:
+    uv run pytest -m unit --cov=config --cov-branch --cov-report=term-missing
+
+# Start isolated PostgreSQL 18 and Valkey 9.2 for this Compose project.
+compose-up:
+    docker compose up -d --build --wait
+
+# Stop this Compose project; named volumes are preserved for inspection.
+compose-down:
+    docker compose down
+
+# Follow logs for this Compose project.
+compose-logs:
+    docker compose logs -f --tail=100
+
+# Run a recipe inside the Compose app service, e.g. `just compose migrate`.
+compose *ARGS:
+    docker compose run --rm app just {{ARGS}}
+
+# Gitleaks working-tree scan with redacted output.
+secrets:
+    gitleaks dir . --config .gitleaks.toml --redact --no-banner
+
+# pip-audit against runtime requirements exported from uv.lock.
+audit-python:
+    uv run python scripts/audit_python.py
+
+# npm audit against package-lock.json.
+audit-npm:
+    {{npm}} audit --audit-level=high
+
+# actionlint and zizmor checks for GitHub Actions workflows.
+workflows:
+    actionlint
+    uv run zizmor .github/workflows
+
+# Security, dependency and workflow checks per ADR-0017.
+security: secrets audit-python audit-npm workflows

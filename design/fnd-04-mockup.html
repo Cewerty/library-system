@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>FND-04 · Дизайн-макет: каталог и кабинет читателя</title>
+
+  <!-- daisyUI 5 + Tailwind CSS 4 через CDN (инструкция: https://daisyui.com/docs/cdn/) -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <!--
+    ДИЗАЙН-МАКЕТ ДЛЯ РЕВЬЮ FND-04. Не подключён к приложению, не является реализацией пакета.
+    Все данные (книги, авторы, ISBN, пользователь, даты) вымышлены.
+    Источники: AGENTS.md §4; docs/ROADMAP.md (FND-04); ADR-0003, ADR-0016;
+    PRD FR-CAT-01/02/08, FR-ACC-01, FR-UI-01; SPEC AC-CAT-01/02/03/09, AC-ACC-01, AC-UI-01;
+    DOMAIN INV-04/05/08/23; ARCHITECTURE AD-03.
+    Django Admin остаётся на django-unfold; макет его не заменяет.
+  -->
+  <style>
+    :root {
+      --focus-ring: #1d4ed8;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    section[id] {
+      scroll-margin-top: 7.5rem;
+    }
+
+    .mock-app {
+      color: var(--color-base-content, #1f2937);
+      background-color: var(--color-base-100, #ffffff);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* Фреймы фиксированной ширины: оба вида видны и проверяемы в одном документе */
+    .frame-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 0.75rem;
+    }
+
+    .frame-desktop {
+      width: 1280px;
+      max-width: none;
+      border: 1px solid #cbd5e1;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 24px 50px -28px rgba(15, 23, 42, 0.35);
+    }
+
+    .frame-mobile {
+      width: 390px;
+      max-width: none;
+      flex: 0 0 390px;
+      border: 8px solid #0f172a;
+      border-radius: 2.25rem;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 24px 50px -20px rgba(15, 23, 42, 0.45);
+    }
+
+    .frame-mobile .mock-app {
+      min-height: 640px;
+    }
+
+    /* Видимый focus-visible для всех интерактивных элементов макета */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 3px solid var(--focus-ring) !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.18) !important;
+    }
+
+    /* Статическая демонстрация того же кольца фокуса */
+    .focus-demo {
+      outline: 3px solid var(--focus-ring) !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.18) !important;
+    }
+
+    /* Ошибка поля: не только цветом, но и рамкой/текстом/иконкой */
+    .field-invalid {
+      border-color: #b91c1c !important;
+      box-shadow: inset 0 0 0 1px #b91c1c !important;
+      background-color: #ffffff !important;
+    }
+
+    /* Контракт HTMX indicator: скрыт по умолчанию, виден во время .htmx-request */
+    .htmx-indicator {
+      display: none;
+    }
+
+    .htmx-request .htmx-indicator,
+    .htmx-request.htmx-indicator {
+      display: inline-flex;
+    }
+
+    /* Статусы доступности и займов: текст + иконка + рамка + фон (не только цвет) */
+    .avail-yes {
+      background-color: #dcfce7;
+      color: #14532d;
+      border: 1px solid #15803d;
+    }
+
+    .avail-no {
+      background-color: #fee2e2;
+      color: #7f1d1d;
+      border: 1px solid #b91c1c;
+    }
+
+    .status-active-badge {
+      background-color: #ccfbf1;
+      color: #134e4a;
+      border: 1px solid #0f766e;
+    }
+
+    .status-overdue-badge {
+      background-color: #fee2e2;
+      color: #7f1d1d;
+      border: 1px solid #b91c1c;
+    }
+
+    .status-returned-badge {
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 1px solid #94a3b8;
+    }
+
+    .loan-overdue {
+      border-color: #b91c1c !important;
+      border-left: 6px solid #b91c1c !important;
+      background-color: #fff7f7 !important;
+    }
+
+    .loan-active {
+      border-left: 6px solid #0f766e !important;
+    }
+
+    .loan-history {
+      border-left: 6px solid #cbd5e1 !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media print {
+      .demo-nav {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-slate-900 focus:shadow-lg">Перейти к содержанию</a>
+
+  <!-- Служебная навигация по макету (не часть приложения) -->
+  <header class="demo-nav sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2">
+        <span class="badge border-blue-700 bg-blue-700 font-semibold text-white">FND-04 · макет</span>
+        <span class="text-sm font-semibold text-slate-800">Каталог и кабинет читателя</span>
+      </div>
+      <nav aria-label="Разделы макета">
+        <ul class="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm">
+          <li><a href="#desktop-catalog" class="btn btn-ghost btn-sm">Десктоп · Каталог</a></li>
+          <li><a href="#desktop-cabinet" class="btn btn-ghost btn-sm">Десктоп · Кабинет</a></li>
+          <li><a href="#mobile-catalog" class="btn btn-ghost btn-sm">Мобильный · Каталог</a></li>
+          <li><a href="#mobile-cabinet" class="btn btn-ghost btn-sm">Мобильный · Кабинет</a></li>
+          <li><a href="#states" class="btn btn-ghost btn-sm">Состояния и фокус</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
+    <div class="mb-10 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
+      <h1 class="text-2xl font-bold text-slate-900">Дизайн-макет FND-04: каталог и личный кабинет читателя</h1>
+      <p class="mt-2">Это <strong>только дизайн-ревью</strong> будущего пакета FND-04. Макет не подключён к приложению, не является реализацией пакета и не отмечает его готовность. Все книги, авторы, ISBN, пользователь и даты — вымышленные.</p>
+      <p class="mt-1">Стек макета: daisyUI 5 и Tailwind CSS 4 (CDN для предпросмотра), семантический HTML, без Alpine.js и SPA. Django Admin остаётся на Unfold — макет его не заменяет.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 1. ДЕСКТОП · КАТАЛОГ                                          -->
+    <!-- ============================================================ -->
+    <section id="desktop-catalog" aria-labelledby="desktop-catalog-title">
+      <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Экран 1 · Десктоп · 1280 px</p>
+          <h2 id="desktop-catalog-title" class="text-xl font-bold text-slate-900">Каталог книг — поиск, фильтры и доступность экземпляров</h2>
+        </div>
+        <span class="text-xs text-slate-500">Если окно браузера уже 1280 px, прокрутите фрейм по горизонтали</span>
+      </div>
+
+      <div class="frame-scroll">
+        <div class="frame-desktop mock-app">
+          <header class="border-b border-slate-200 bg-white">
+            <div class="flex h-16 items-center justify-between gap-6 px-8">
+              <a href="#desktop-catalog" class="flex items-center gap-2 text-lg font-bold text-slate-900 no-underline">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6 text-blue-700" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+                <span>Учебная библиотека «Ориентир»</span>
+              </a>
+              <nav aria-label="Основная навигация — десктоп, каталог">
+                <ul class="m-0 flex list-none items-center gap-1 p-0">
+                  <li><a href="#desktop-catalog" aria-current="page" class="btn btn-ghost btn-sm bg-slate-100 font-semibold">Каталог</a></li>
+                  <li><a href="#desktop-cabinet" class="btn btn-ghost btn-sm">Личный кабинет</a></li>
+                </ul>
+              </nav>
+              <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-600">Читатель: <strong class="text-slate-900">demo_reader</strong></span>
+                <form method="post" action="#demo-logout" class="m-0">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+                  <button type="submit" class="btn btn-ghost btn-sm">Выйти</button>
+                </form>
+              </div>
+            </div>
+          </header>
+
+          <div class="bg-white px-8 py-8">
+            <div class="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h3 class="text-3xl font-bold tracking-tight text-slate-900">Каталог книг</h3>
+                <p class="mt-1 text-slate-600">Открытые сведения о книгах доступны без входа. Доступность меняется по мере выдачи и возврата экземпляров.</p>
+              </div>
+              <span class="whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">Демо-дата: 16 декабря 2026</span>
+            </div>
+
+            <!--
+              HTMX-предложение (не подключено в макете):
+              <form id="dcat-form" method="get" action="/catalog/" novalidate
+                    hx-get="/catalog/" hx-target="#dcat-results" hx-swap="innerHTML"
+                    hx-push-url="true" hx-indicator="#dcat-indicator" hx-disabled-elt="find button[type=submit]">
+              Django: {{ csrf_token }} не нужен для GET; для мутаций — {% csrf_token %} + X-CSRFToken.
+            -->
+            <form id="dcat-form" method="get" action="#desktop-catalog" class="m-0 rounded-2xl border border-slate-200 bg-slate-50 p-5" aria-label="Поиск и фильтры каталога">
+              <div class="grid grid-cols-12 items-end gap-4">
+                <div class="col-span-4">
+                  <label for="dcat-q" class="mb-1.5 block text-sm font-semibold text-slate-900">Поиск по названию или автору</label>
+                  <input id="dcat-q" name="q" type="search" class="input w-full bg-white" placeholder="Например: алгоритмы или Соколова" autocomplete="off">
+                </div>
+                <div class="col-span-3">
+                  <label for="dcat-cat" class="mb-1.5 block text-sm font-semibold text-slate-900">Категория</label>
+                  <select id="dcat-cat" name="category" class="select w-full bg-white">
+                    <option value="" selected>Все категории</option>
+                    <option value="inf">Информатика</option>
+                    <option value="math">Математика</option>
+                    <option value="hist">История</option>
+                    <option value="lit">Художественная литература</option>
+                  </select>
+                </div>
+                <div class="col-span-2">
+                  <label for="dcat-avail" class="mb-1.5 block text-sm font-semibold text-slate-900">Наличие</label>
+                  <select id="dcat-avail" name="available" class="select w-full bg-white">
+                    <option value="" selected>Все книги</option>
+                    <option value="1">Только доступные</option>
+                  </select>
+                </div>
+                <div class="col-span-3 flex items-center gap-2">
+                  <button type="submit" class="btn btn-primary flex-1">Найти</button>
+                  <a href="#desktop-catalog" class="btn btn-outline bg-white">Сбросить</a>
+                </div>
+              </div>
+              <p id="dcat-q-hint" class="mt-3 text-xs text-slate-600">Поиск идёт по названию книги и имени автора: частичное совпадение, регистр не важен, пробелы по краям отбрасываются. «Только доступные» оставляет книги, у которых есть хотя бы один свободный экземпляр.</p>
+            </form>
+
+            <!-- HTMX target: #dcat-results (partial catalog/_results.html) -->
+            <div id="dcat-results" class="mt-6" aria-live="polite">
+              <div class="mb-4 flex items-center justify-between gap-4">
+                <p class="text-sm text-slate-600" role="status">Найдено книг: <strong class="text-slate-900">4</strong> · показаны 1–4</p>
+                <p class="text-xs text-slate-500">Сортировка: по названию</p>
+              </div>
+
+              <ul class="m-0 grid list-none grid-cols-2 gap-4 p-0">
+                <li>
+                  <article class="card h-full border border-slate-200 bg-white shadow-sm" aria-labelledby="dcat-book-1-title">
+                    <div class="card-body gap-3 p-5">
+                      <div class="flex items-start justify-between gap-3">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">Информатика</span>
+                        <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                          Доступно: 2 экз.
+                        </span>
+                      </div>
+                      <h4 id="dcat-book-1-title" class="card-title text-lg leading-snug text-slate-900">Основы алгоритмов и структур данных</h4>
+                      <p class="text-sm text-slate-600">Авторы: А. П. Соколова, И. В. Мельников</p>
+                      <p class="text-xs text-slate-500">ISBN 978-5-00000-001-2</p>
+                      <div class="card-actions mt-1 justify-end">
+                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Основы алгоритмов и структур данных»">Подробнее о книге</a>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+                <li>
+                  <article class="card h-full border border-slate-200 bg-white shadow-sm" aria-labelledby="dcat-book-2-title">
+                    <div class="card-body gap-3 p-5">
+                      <div class="flex items-start justify-between gap-3">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">Математика</span>
+                        <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                          Доступно: 1 экз.
+                        </span>
+                      </div>
+                      <h4 id="dcat-book-2-title" class="card-title text-lg leading-snug text-slate-900">Введение в дискретную математику</h4>
+                      <p class="text-sm text-slate-600">Автор: Е. С. Орлова</p>
+                      <p class="text-xs text-slate-500">ISBN 978-5-00000-002-9</p>
+                      <div class="card-actions mt-1 justify-end">
+                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Введение в дискретную математику»">Подробнее о книге</a>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+                <li>
+                  <article class="card h-full border border-slate-200 bg-white shadow-sm" aria-labelledby="dcat-book-3-title">
+                    <div class="card-body gap-3 p-5">
+                      <div class="flex items-start justify-between gap-3">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">История</span>
+                        <span class="badge avail-no h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                          Нет в наличии
+                        </span>
+                      </div>
+                      <h4 id="dcat-book-3-title" class="card-title text-lg leading-snug text-slate-900">История отечественной архитектуры</h4>
+                      <p class="text-sm text-slate-600">Автор: Д. Н. Верещагин</p>
+                      <p class="text-xs text-slate-500">ISBN 978-5-00000-003-6</p>
+                      <p class="text-xs text-slate-600">Все экземпляры сейчас выданы или недоступны.</p>
+                      <div class="card-actions mt-1 justify-end">
+                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «История отечественной архитектуры»">Подробнее о книге</a>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+                <li>
+                  <article class="card h-full border border-slate-200 bg-white shadow-sm" aria-labelledby="dcat-book-4-title">
+                    <div class="card-body gap-3 p-5">
+                      <div class="flex items-start justify-between gap-3">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">Математика</span>
+                        <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                          Доступно: 3 экз.
+                        </span>
+                      </div>
+                      <h4 id="dcat-book-4-title" class="card-title text-lg leading-snug text-slate-900">Сборник задач по теории вероятностей</h4>
+                      <p class="text-sm text-slate-600">Автор: О. В. Гринёва</p>
+                      <p class="text-xs text-slate-500">ISBN не указан</p>
+                      <div class="card-actions mt-1 justify-end">
+                        <a href="#desktop-catalog" class="btn btn-outline btn-sm bg-white" aria-label="Подробнее о книге «Сборник задач по теории вероятностей»">Подробнее о книге</a>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+              </ul>
+
+              <nav class="mt-6 flex justify-center" aria-label="Страницы каталога — десктоп">
+                <div class="join">
+                  <span class="join-item btn btn-sm btn-disabled" aria-disabled="true">Назад</span>
+                  <a href="#dcat-results" class="join-item btn btn-sm btn-active" aria-current="page" aria-label="Страница 1, текущая">1</a>
+                  <a href="#dcat-results" class="join-item btn btn-sm bg-white" aria-label="Страница 2">2</a>
+                  <a href="#dcat-results" class="join-item btn btn-sm bg-white" aria-label="Страница 3">3</a>
+                  <a href="#dcat-results" class="join-item btn btn-sm bg-white" aria-label="Следующая страница">Вперёд</a>
+                </div>
+              </nav>
+            </div>
+          </div>
+
+          <footer class="border-t border-slate-200 bg-slate-50 px-8 py-4 text-xs text-slate-500">
+            Учебная библиотека «Ориентир» · Демонстрационные данные · Каталог доступен без входа, показаны только открытые сведения
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 2. ДЕСКТОП · КАБИНЕТ ЧИТАТЕЛЯ                                 -->
+    <!-- ============================================================ -->
+    <section id="desktop-cabinet" aria-labelledby="desktop-cabinet-title" class="mt-14">
+      <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Экран 2 · Десктоп · 1280 px</p>
+          <h2 id="desktop-cabinet-title" class="text-xl font-bold text-slate-900">Личный кабинет читателя — текущие займы, сроки, просрочка и история</h2>
+        </div>
+        <span class="text-xs text-slate-500">Видны только займы пользователя demo_reader</span>
+      </div>
+
+      <div class="frame-scroll">
+        <div class="frame-desktop mock-app">
+          <header class="border-b border-slate-200 bg-white">
+            <div class="flex h-16 items-center justify-between gap-6 px-8">
+              <a href="#desktop-catalog" class="flex items-center gap-2 text-lg font-bold text-slate-900 no-underline">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6 text-blue-700" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+                <span>Учебная библиотека «Ориентир»</span>
+              </a>
+              <nav aria-label="Основная навигация — десктоп, кабинет">
+                <ul class="m-0 flex list-none items-center gap-1 p-0">
+                  <li><a href="#desktop-catalog" class="btn btn-ghost btn-sm">Каталог</a></li>
+                  <li><a href="#desktop-cabinet" aria-current="page" class="btn btn-ghost btn-sm bg-slate-100 font-semibold">Личный кабинет</a></li>
+                </ul>
+              </nav>
+              <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-600">Читатель: <strong class="text-slate-900">demo_reader</strong></span>
+                <form method="post" action="#demo-logout" class="m-0">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+                  <button type="submit" class="btn btn-ghost btn-sm">Выйти</button>
+                </form>
+              </div>
+            </div>
+          </header>
+
+          <div class="bg-white px-8 py-8">
+            <div class="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h3 class="text-3xl font-bold tracking-tight text-slate-900">Личный кабинет</h3>
+                <p class="mt-1 text-slate-600">Здравствуйте, <strong class="text-slate-900">demo_reader</strong>! Здесь показаны только ваши займы и сроки возврата.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="dcab-indicator" class="htmx-indicator items-center gap-2 text-sm text-slate-600" role="status">
+                  <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+                  Обновляем данные…
+                </span>
+                <!--
+                  HTMX-предложение (не подключено в макете):
+                  <button type="button" hx-get="/account/loans/" hx-target="#dcab-loans" hx-swap="innerHTML"
+                          hx-indicator="#dcab-indicator" hx-disabled-elt="this">Обновить данные</button>
+                  Ответ содержит partial с блоками «Текущие займы» и «История займов».
+                -->
+                <a href="#desktop-cabinet" class="btn btn-outline btn-sm bg-white" aria-label="Обновить данные кабинета">Обновить данные</a>
+              </div>
+            </div>
+
+            <div id="dcab-status" class="sr-only" aria-live="polite"></div>
+
+            <dl class="m-0 mb-4 grid grid-cols-3 gap-4">
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <dt class="text-sm text-slate-600">Активных займов</dt>
+                <dd class="m-0 mt-1 text-3xl font-bold text-slate-900">3</dd>
+              </div>
+              <div class="rounded-xl border border-red-200 bg-red-50 p-4">
+                <dt class="text-sm font-medium text-red-800">Просрочено</dt>
+                <dd class="m-0 mt-1 text-3xl font-bold text-red-800">1</dd>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <dt class="text-sm text-slate-600">В истории</dt>
+                <dd class="m-0 mt-1 text-3xl font-bold text-slate-900">2</dd>
+              </div>
+            </dl>
+            <p class="mb-5 text-xs text-slate-500">Просрочка рассчитана на <time datetime="2026-12-16">16 декабря 2026</time> по часовому поясу клуба. В день срока возврата заём ещё не просрочен — просрочка начинается со следующего дня.</p>
+
+            <div class="mb-6 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>
+              <p class="m-0"><strong>Как вернуть книгу.</strong> Возврат оформляет библиотекарь при физическом приёме книги. Продление займа в текущей версии не предусмотрено.</p>
+            </div>
+
+            <!-- HTMX target: #dcab-loans (partial web/account/_loans.html) -->
+            <div id="dcab-loans">
+              <section aria-labelledby="dcab-current-title">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                  <h4 id="dcab-current-title" class="m-0 flex items-center gap-2 text-xl font-bold text-slate-900">
+                    Текущие займы
+                    <span class="badge border-slate-300 bg-slate-100 text-slate-700">3</span>
+                  </h4>
+                  <span class="text-xs text-slate-500">Активные займы, включая просроченные</span>
+                </div>
+
+                <ul class="m-0 list-none space-y-4 p-0">
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-overdue" aria-labelledby="dcab-loan-1-title">
+                      <div class="card-body gap-3 p-5">
+                        <div class="flex items-start justify-between gap-4">
+                          <div>
+                            <h5 id="dcab-loan-1-title" class="m-0 text-lg font-bold leading-snug text-slate-900">Введение в дискретную математику</h5>
+                            <p class="mt-0.5 text-sm text-slate-600">Автор: Е. С. Орлова</p>
+                          </div>
+                          <span class="badge status-overdue-badge h-auto gap-1.5 whitespace-nowrap py-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                            Просрочен на 4 дня
+                          </span>
+                        </div>
+                        <dl class="m-0 grid grid-cols-3 gap-4 rounded-lg bg-white/80 p-3 text-sm">
+                          <div>
+                            <dt class="text-slate-500">Выдана</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-02">2 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-slate-500">Срок возврата</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-red-800"><time datetime="2026-12-12">12 декабря 2026</time> · срок истёк</dd>
+                          </div>
+                          <div>
+                            <dt class="text-slate-500">Просрочка</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-red-800">4 дня</dd>
+                          </div>
+                        </dl>
+                        <p class="m-0 text-sm text-red-900"><strong>Что делать:</strong> верните книгу библиотекарю как можно скорее. Пока просроченный заём открыт, новая выдача книг невозможна.</p>
+                      </div>
+                    </article>
+                  </li>
+
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-active" aria-labelledby="dcab-loan-2-title">
+                      <div class="card-body gap-3 p-5">
+                        <div class="flex items-start justify-between gap-4">
+                          <div>
+                            <h5 id="dcab-loan-2-title" class="m-0 text-lg font-bold leading-snug text-slate-900">Основы алгоритмов и структур данных</h5>
+                            <p class="mt-0.5 text-sm text-slate-600">Авторы: А. П. Соколова, И. В. Мельников</p>
+                          </div>
+                          <span class="badge status-active-badge h-auto gap-1.5 whitespace-nowrap py-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                            Активен
+                          </span>
+                        </div>
+                        <dl class="m-0 grid grid-cols-3 gap-4 rounded-lg bg-slate-50 p-3 text-sm">
+                          <div>
+                            <dt class="text-slate-500">Выдана</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-04">4 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-slate-500">Срок возврата</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-18">18 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-slate-500">До срока</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900">2 дня</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </article>
+                  </li>
+
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-active" aria-labelledby="dcab-loan-3-title">
+                      <div class="card-body gap-3 p-5">
+                        <div class="flex items-start justify-between gap-4">
+                          <div>
+                            <h5 id="dcab-loan-3-title" class="m-0 text-lg font-bold leading-snug text-slate-900">Сборник задач по теории вероятностей</h5>
+                            <p class="mt-0.5 text-sm text-slate-600">Автор: О. В. Гринёва</p>
+                          </div>
+                          <span class="badge status-active-badge h-auto gap-1.5 whitespace-nowrap py-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                            Активен
+                          </span>
+                        </div>
+                        <dl class="m-0 grid grid-cols-3 gap-4 rounded-lg bg-slate-50 p-3 text-sm">
+                          <div>
+                            <dt class="text-slate-500">Выдана</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-10">10 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-slate-500">Срок возврата</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-24">24 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-slate-500">До срока</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900">8 дней</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </article>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="mt-8" aria-labelledby="dcab-history-title">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                  <h4 id="dcab-history-title" class="m-0 flex items-center gap-2 text-xl font-bold text-slate-900">
+                    История займов
+                    <span class="badge border-slate-300 bg-slate-100 text-slate-700">2</span>
+                  </h4>
+                  <span class="text-xs text-slate-500">Завершённые займы</span>
+                </div>
+                <ul class="m-0 list-none space-y-3 p-0">
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-history" aria-labelledby="dcab-hist-1-title">
+                      <div class="flex items-center justify-between gap-4 p-4">
+                        <div>
+                          <h5 id="dcab-hist-1-title" class="m-0 text-base font-semibold text-slate-900">История отечественной архитектуры</h5>
+                          <p class="mt-0.5 text-sm text-slate-600">Автор: Д. Н. Верещагин</p>
+                          <p class="mt-0.5 text-xs text-slate-500">Выдана <time datetime="2026-11-10">10 ноября 2026</time> · возвращена <time datetime="2026-12-02">2 декабря 2026</time></p>
+                        </div>
+                        <span class="badge status-returned-badge h-auto whitespace-nowrap py-1">Возвращена</span>
+                      </div>
+                    </article>
+                  </li>
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-history" aria-labelledby="dcab-hist-2-title">
+                      <div class="flex items-center justify-between gap-4 p-4">
+                        <div>
+                          <h5 id="dcab-hist-2-title" class="m-0 text-base font-semibold text-slate-900">Основы алгоритмов и структур данных</h5>
+                          <p class="mt-0.5 text-sm text-slate-600">Авторы: А. П. Соколова, И. В. Мельников</p>
+                          <p class="mt-0.5 text-xs text-slate-500">Выдана <time datetime="2026-10-01">1 октября 2026</time> · возвращена <time datetime="2026-10-15">15 октября 2026</time></p>
+                        </div>
+                        <span class="badge status-returned-badge h-auto whitespace-nowrap py-1">Возвращена</span>
+                      </div>
+                    </article>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </div>
+
+          <footer class="border-t border-slate-200 bg-slate-50 px-8 py-4 text-xs text-slate-500">
+            Учебная библиотека «Ориентир» · Демонстрационные данные · Показаны только займы пользователя demo_reader
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. МОБИЛЬНЫЙ · КАТАЛОГ                                        -->
+    <!-- ============================================================ -->
+    <section id="mobile-catalog" aria-labelledby="mobile-catalog-title" class="mt-14">
+      <div class="mb-3">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Экран 1 · Мобильный · 390 px</p>
+        <h2 id="mobile-catalog-title" class="text-xl font-bold text-slate-900">Каталог книг на узком экране — фильтры и карточки в одну колонку</h2>
+      </div>
+
+      <div class="frame-scroll">
+        <div class="frame-mobile mock-app">
+          <header class="border-b border-slate-200 bg-white">
+            <div class="flex h-14 items-center justify-between gap-2 px-4">
+              <a href="#mobile-catalog" class="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 no-underline">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5 shrink-0 text-blue-700" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+                <span class="truncate">Библиотека «Ориентир»</span>
+              </a>
+              <form method="post" action="#demo-logout" class="m-0">
+                <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+                <button type="submit" class="btn btn-ghost btn-sm min-h-10 px-2">Выйти</button>
+              </form>
+            </div>
+            <nav aria-label="Основная навигация — мобильный, каталог" class="border-t border-slate-200 px-2 py-1.5">
+              <ul class="m-0 grid list-none grid-cols-2 gap-1 p-0">
+                <li><a href="#mobile-catalog" aria-current="page" class="btn btn-sm min-h-10 w-full border-slate-200 bg-slate-100 font-semibold">Каталог</a></li>
+                <li><a href="#mobile-cabinet" class="btn btn-ghost btn-sm min-h-10 w-full">Личный кабинет</a></li>
+              </ul>
+            </nav>
+          </header>
+
+          <div class="bg-slate-50 px-4 py-5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-2xl font-bold tracking-tight text-slate-900">Каталог книг</h3>
+                <p class="mt-1 text-sm text-slate-600">Доступен без входа. Только открытые сведения о книгах.</p>
+              </div>
+            </div>
+
+            <!-- HTMX-предложение: та же форма, hx-get="/catalog/" hx-target="#mcat-results" hx-push-url="true" hx-indicator="#mcat-indicator" -->
+            <form id="mcat-form" method="get" action="#mobile-catalog" class="m-0 mt-4 rounded-xl border border-slate-200 bg-white p-4" aria-label="Поиск и фильтры каталога на мобильном">
+              <div class="space-y-3">
+                <div>
+                  <label for="mcat-q" class="mb-1 block text-sm font-semibold text-slate-900">Поиск по названию или автору</label>
+                  <input id="mcat-q" name="q" type="search" class="input min-h-11 w-full bg-white" placeholder="Например: алгоритмы" autocomplete="off">
+                </div>
+                <div>
+                  <label for="mcat-cat" class="mb-1 block text-sm font-semibold text-slate-900">Категория</label>
+                  <select id="mcat-cat" name="category" class="select min-h-11 w-full bg-white">
+                    <option value="" selected>Все категории</option>
+                    <option value="inf">Информатика</option>
+                    <option value="math">Математика</option>
+                    <option value="hist">История</option>
+                    <option value="lit">Художественная литература</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="mcat-avail" class="mb-1 block text-sm font-semibold text-slate-900">Наличие</label>
+                  <select id="mcat-avail" name="available" class="select min-h-11 w-full bg-white">
+                    <option value="" selected>Все книги</option>
+                    <option value="1">Только доступные</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button type="submit" class="btn btn-primary min-h-11">Найти</button>
+                  <a href="#mobile-catalog" class="btn btn-outline min-h-11 bg-white">Сбросить</a>
+                </div>
+              </div>
+            </form>
+
+            <div id="mcat-results" class="mt-5" aria-live="polite">
+              <p class="text-sm text-slate-600" role="status">Найдено книг: <strong class="text-slate-900">4</strong> · показаны 1–4</p>
+
+              <ul class="m-0 mt-3 list-none space-y-3 p-0">
+                <li>
+                  <article class="card border border-slate-200 bg-white shadow-sm" aria-labelledby="mcat-book-1-title">
+                    <div class="card-body gap-2 p-4">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">Информатика</span>
+                        <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                          Доступно: 2 экз.
+                        </span>
+                      </div>
+                      <h4 id="mcat-book-1-title" class="m-0 text-base font-bold leading-snug text-slate-900">Основы алгоритмов и структур данных</h4>
+                      <p class="m-0 text-sm text-slate-600">А. П. Соколова, И. В. Мельников</p>
+                      <p class="m-0 text-xs text-slate-500">ISBN 978-5-00000-001-2</p>
+                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Основы алгоритмов и структур данных»">Подробнее о книге</a>
+                    </div>
+                  </article>
+                </li>
+                <li>
+                  <article class="card border border-slate-200 bg-white shadow-sm" aria-labelledby="mcat-book-2-title">
+                    <div class="card-body gap-2 p-4">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">Математика</span>
+                        <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                          Доступно: 1 экз.
+                        </span>
+                      </div>
+                      <h4 id="mcat-book-2-title" class="m-0 text-base font-bold leading-snug text-slate-900">Введение в дискретную математику</h4>
+                      <p class="m-0 text-sm text-slate-600">Е. С. Орлова</p>
+                      <p class="m-0 text-xs text-slate-500">ISBN 978-5-00000-002-9</p>
+                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Введение в дискретную математику»">Подробнее о книге</a>
+                    </div>
+                  </article>
+                </li>
+                <li>
+                  <article class="card border border-slate-200 bg-white shadow-sm" aria-labelledby="mcat-book-3-title">
+                    <div class="card-body gap-2 p-4">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">История</span>
+                        <span class="badge avail-no h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                          Нет в наличии
+                        </span>
+                      </div>
+                      <h4 id="mcat-book-3-title" class="m-0 text-base font-bold leading-snug text-slate-900">История отечественной архитектуры</h4>
+                      <p class="m-0 text-sm text-slate-600">Д. Н. Верещагин</p>
+                      <p class="m-0 text-xs text-slate-500">ISBN 978-5-00000-003-6</p>
+                      <p class="m-0 text-xs text-slate-600">Все экземпляры сейчас выданы или недоступны.</p>
+                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «История отечественной архитектуры»">Подробнее о книге</a>
+                    </div>
+                  </article>
+                </li>
+                <li>
+                  <article class="card border border-slate-200 bg-white shadow-sm" aria-labelledby="mcat-book-4-title">
+                    <div class="card-body gap-2 p-4">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <span class="badge border-slate-200 bg-slate-50 text-slate-700">Математика</span>
+                        <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+                          Доступно: 3 экз.
+                        </span>
+                      </div>
+                      <h4 id="mcat-book-4-title" class="m-0 text-base font-bold leading-snug text-slate-900">Сборник задач по теории вероятностей</h4>
+                      <p class="m-0 text-sm text-slate-600">О. В. Гринёва</p>
+                      <p class="m-0 text-xs text-slate-500">ISBN не указан</p>
+                      <a href="#mobile-catalog" class="btn btn-outline btn-sm mt-2 min-h-10 w-full bg-white" aria-label="Подробнее о книге «Сборник задач по теории вероятностей»">Подробнее о книге</a>
+                    </div>
+                  </article>
+                </li>
+              </ul>
+
+              <nav class="mt-5 flex justify-center" aria-label="Страницы каталога — мобильный">
+                <div class="join">
+                  <span class="join-item btn btn-sm btn-disabled min-h-10" aria-disabled="true">Назад</span>
+                  <a href="#mcat-results" class="join-item btn btn-sm btn-active min-h-10" aria-current="page" aria-label="Страница 1, текущая">1</a>
+                  <a href="#mcat-results" class="join-item btn btn-sm min-h-10 bg-white" aria-label="Страница 2">2</a>
+                  <a href="#mcat-results" class="join-item btn btn-sm min-h-10 bg-white" aria-label="Страница 3">3</a>
+                  <a href="#mcat-results" class="join-item btn btn-sm min-h-10 bg-white" aria-label="Следующая страница">Вперёд</a>
+                </div>
+              </nav>
+            </div>
+          </div>
+
+          <footer class="border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+            Учебная библиотека «Ориентир» · Демонстрационные данные
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4. МОБИЛЬНЫЙ · КАБИНЕТ                                        -->
+    <!-- ============================================================ -->
+    <section id="mobile-cabinet" aria-labelledby="mobile-cabinet-title" class="mt-14">
+      <div class="mb-3">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Экран 2 · Мобильный · 390 px</p>
+        <h2 id="mobile-cabinet-title" class="text-xl font-bold text-slate-900">Личный кабинет на узком экране — займы, сроки и просрочка</h2>
+      </div>
+
+      <div class="frame-scroll">
+        <div class="frame-mobile mock-app">
+          <header class="border-b border-slate-200 bg-white">
+            <div class="flex h-14 items-center justify-between gap-2 px-4">
+              <a href="#mobile-catalog" class="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 no-underline">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5 shrink-0 text-blue-700" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+                <span class="truncate">Библиотека «Ориентир»</span>
+              </a>
+              <form method="post" action="#demo-logout" class="m-0">
+                <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+                <button type="submit" class="btn btn-ghost btn-sm min-h-10 px-2">Выйти</button>
+              </form>
+            </div>
+            <nav aria-label="Основная навигация — мобильный, кабинет" class="border-t border-slate-200 px-2 py-1.5">
+              <ul class="m-0 grid list-none grid-cols-2 gap-1 p-0">
+                <li><a href="#mobile-catalog" class="btn btn-ghost btn-sm min-h-10 w-full">Каталог</a></li>
+                <li><a href="#mobile-cabinet" aria-current="page" class="btn btn-sm min-h-10 w-full border-slate-200 bg-slate-100 font-semibold">Личный кабинет</a></li>
+              </ul>
+            </nav>
+          </header>
+
+          <div class="bg-slate-50 px-4 py-5">
+            <h3 class="text-2xl font-bold tracking-tight text-slate-900">Личный кабинет</h3>
+            <p class="mt-1 text-sm text-slate-600">Здравствуйте, <strong class="text-slate-900">demo_reader</strong>! Здесь только ваши займы.</p>
+
+            <dl class="m-0 mt-4 grid grid-cols-3 gap-2">
+              <div class="rounded-xl border border-slate-200 bg-white p-3">
+                <dt class="text-xs text-slate-600">Активных займов</dt>
+                <dd class="m-0 mt-1 text-2xl font-bold text-slate-900">3</dd>
+              </div>
+              <div class="rounded-xl border border-red-200 bg-red-50 p-3">
+                <dt class="text-xs font-medium text-red-800">Просрочено</dt>
+                <dd class="m-0 mt-1 text-2xl font-bold text-red-800">1</dd>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-white p-3">
+                <dt class="text-xs text-slate-600">В истории</dt>
+                <dd class="m-0 mt-1 text-2xl font-bold text-slate-900">2</dd>
+              </div>
+            </dl>
+
+            <div class="mt-3 flex items-center justify-between gap-3">
+              <p class="m-0 text-xs text-slate-500">Просрочка на <time datetime="2026-12-16">16 декабря 2026</time></p>
+              <!-- HTMX-предложение: hx-get="/account/loans/" hx-target="#mcab-loans" hx-swap="innerHTML" hx-indicator="#mcab-indicator" -->
+              <span id="mcab-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-slate-600" role="status">
+                <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+                Обновляем…
+              </span>
+              <a href="#mobile-cabinet" class="btn btn-outline btn-sm min-h-10 bg-white" aria-label="Обновить данные кабинета">Обновить</a>
+            </div>
+            <div id="mcab-status" class="sr-only" aria-live="polite"></div>
+
+            <div class="mt-3 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 11v5m0-8h.01"/></svg>
+              <p class="m-0"><strong>Возврат</strong> оформляет библиотекарь при приёме книги. Продление займа в текущей версии не предусмотрено.</p>
+            </div>
+
+            <!-- HTMX target: #mcab-loans (partial web/account/_loans.html) -->
+            <div id="mcab-loans" class="mt-5">
+              <section aria-labelledby="mcab-current-title">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <h4 id="mcab-current-title" class="m-0 flex items-center gap-2 text-lg font-bold text-slate-900">
+                    Текущие займы
+                    <span class="badge border-slate-300 bg-slate-100 text-slate-700">3</span>
+                  </h4>
+                </div>
+
+                <ul class="m-0 list-none space-y-3 p-0">
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-overdue" aria-labelledby="mcab-loan-1-title">
+                      <div class="card-body gap-2.5 p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <h5 id="mcab-loan-1-title" class="m-0 text-base font-bold leading-snug text-slate-900">Введение в дискретную математику</h5>
+                          <span class="badge status-overdue-badge h-auto gap-1.5 whitespace-nowrap py-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                            Просрочен на 4 дня
+                          </span>
+                        </div>
+                        <p class="m-0 text-sm text-slate-600">Автор: Е. С. Орлова</p>
+                        <dl class="m-0 grid grid-cols-2 gap-3 rounded-lg bg-white/80 p-3 text-sm">
+                          <div>
+                            <dt class="text-xs text-slate-500">Выдана</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-02">2 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-xs text-slate-500">Срок возврата истёк</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-red-800"><time datetime="2026-12-12">12 декабря 2026</time></dd>
+                          </div>
+                        </dl>
+                        <p class="m-0 text-sm text-red-900"><strong>Что делать:</strong> верните книгу библиотекарю как можно скорее. Пока открыт просроченный заём, новая выдача книг невозможна.</p>
+                      </div>
+                    </article>
+                  </li>
+
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-active" aria-labelledby="mcab-loan-2-title">
+                      <div class="card-body gap-2.5 p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <h5 id="mcab-loan-2-title" class="m-0 text-base font-bold leading-snug text-slate-900">Основы алгоритмов и структур данных</h5>
+                          <span class="badge status-active-badge h-auto gap-1.5 whitespace-nowrap py-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                            Активен
+                          </span>
+                        </div>
+                        <p class="m-0 text-sm text-slate-600">А. П. Соколова, И. В. Мельников</p>
+                        <dl class="m-0 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+                          <div>
+                            <dt class="text-xs text-slate-500">Выдана</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-04">4 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-xs text-slate-500">Срок возврата</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-18">18 декабря 2026</time></dd>
+                          </div>
+                        </dl>
+                        <p class="m-0 text-xs text-slate-600">До срока возврата: 2 дня.</p>
+                      </div>
+                    </article>
+                  </li>
+
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-active" aria-labelledby="mcab-loan-3-title">
+                      <div class="card-body gap-2.5 p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <h5 id="mcab-loan-3-title" class="m-0 text-base font-bold leading-snug text-slate-900">Сборник задач по теории вероятностей</h5>
+                          <span class="badge status-active-badge h-auto gap-1.5 whitespace-nowrap py-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                            Активен
+                          </span>
+                        </div>
+                        <p class="m-0 text-sm text-slate-600">О. В. Гринёва</p>
+                        <dl class="m-0 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+                          <div>
+                            <dt class="text-xs text-slate-500">Выдана</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-10">10 декабря 2026</time></dd>
+                          </div>
+                          <div>
+                            <dt class="text-xs text-slate-500">Срок возврата</dt>
+                            <dd class="m-0 mt-0.5 font-semibold text-slate-900"><time datetime="2026-12-24">24 декабря 2026</time></dd>
+                          </div>
+                        </dl>
+                        <p class="m-0 text-xs text-slate-600">До срока возврата: 8 дней.</p>
+                      </div>
+                    </article>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="mt-6" aria-labelledby="mcab-history-title">
+                <h4 id="mcab-history-title" class="m-0 mb-2 flex items-center gap-2 text-lg font-bold text-slate-900">
+                  История займов
+                  <span class="badge border-slate-300 bg-slate-100 text-slate-700">2</span>
+                </h4>
+                <ul class="m-0 list-none space-y-2.5 p-0">
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-history" aria-labelledby="mcab-hist-1-title">
+                      <div class="p-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <h5 id="mcab-hist-1-title" class="m-0 text-sm font-semibold text-slate-900">История отечественной архитектуры</h5>
+                          <span class="badge status-returned-badge badge-sm h-auto shrink-0 whitespace-nowrap py-0.5">Возвращена</span>
+                        </div>
+                        <p class="m-0 mt-1 text-xs text-slate-600">Д. Н. Верещагин</p>
+                        <p class="m-0 mt-1 text-xs text-slate-500">Выдана <time datetime="2026-11-10">10 ноября 2026</time> · возвращена <time datetime="2026-12-02">2 декабря 2026</time></p>
+                      </div>
+                    </article>
+                  </li>
+                  <li>
+                    <article class="card border border-slate-200 bg-white shadow-sm loan-history" aria-labelledby="mcab-hist-2-title">
+                      <div class="p-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                          <h5 id="mcab-hist-2-title" class="m-0 text-sm font-semibold text-slate-900">Основы алгоритмов и структур данных</h5>
+                          <span class="badge status-returned-badge badge-sm h-auto shrink-0 whitespace-nowrap py-0.5">Возвращена</span>
+                        </div>
+                        <p class="m-0 mt-1 text-xs text-slate-600">А. П. Соколова, И. В. Мельников</p>
+                        <p class="m-0 mt-1 text-xs text-slate-500">Выдана <time datetime="2026-10-01">1 октября 2026</time> · возвращена <time datetime="2026-10-15">15 октября 2026</time></p>
+                      </div>
+                    </article>
+                  </li>
+                </ul>
+              </section>
+            </div>
+
+            <a href="#mobile-catalog" class="btn btn-primary mt-5 min-h-11 w-full">Перейти в каталог</a>
+          </div>
+
+          <footer class="border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+            Учебная библиотека «Ориентир» · Демонстрационные данные
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5. СОСТОЯНИЯ: ПУСТО, ОШИБКА, ЗАГРУЗКА, УСПЕХ, ФОКУС          -->
+    <!-- ============================================================ -->
+    <section id="states" aria-labelledby="states-title" class="mt-14">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Состояния и доступность</p>
+      <h2 id="states-title" class="text-xl font-bold text-slate-900">Пустые состояния, ошибка формы, загрузка, успех и видимый фокус</h2>
+      <p class="mt-1 max-w-3xl text-sm text-slate-600">Статические примеры серверного HTML для partials (Django + crispy-tailwind). CSS-классы состояний рассчитаны на то, что HTMX заменяет только внутренний HTML целевого контейнера, а фокус и озвучивание статуса задаются сервером и небольшим Stimulus-контроллером.</p>
+
+      <div class="mt-6 grid gap-6 xl:grid-cols-2">
+
+        <!-- 5.1 Пустой результат поиска в каталоге -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-empty-query-title">
+          <h3 id="st-empty-query-title" class="m-0 text-base font-bold text-slate-900">Каталог · пустой результат поиска</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Partial результатов, когда фильтры не дали совпадений. Сброс фильтров возвращает полный список.</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center" role="status" aria-live="polite">
+            <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-200 text-slate-700">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+            </div>
+            <h4 class="mt-3 text-lg font-bold text-slate-900">Ничего не найдено</h4>
+            <p class="mx-auto mt-1 max-w-md text-sm text-slate-600">По запросу <strong class="text-slate-900">«квантовая механика»</strong> в категории «Все категории» книг нет. Проверьте написание или измените фильтры.</p>
+            <p class="mx-auto mt-2 max-w-md text-xs text-slate-500">Например, попробуйте «математика» или фамилию автора «Соколова».</p>
+            <div class="mt-4 flex flex-wrap justify-center gap-2">
+              <a href="#desktop-catalog" class="btn btn-primary btn-sm min-h-10">Сбросить фильтры</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5.2 Пустой каталог -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-empty-cat-title">
+          <h3 id="st-empty-cat-title" class="m-0 text-base font-bold text-slate-900">Каталог · книг ещё нет</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Состояние для пустого каталога без активных фильтров.</p>
+          <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center" role="status" aria-live="polite">
+            <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-200 text-slate-700">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+            </div>
+            <h4 class="mt-3 text-lg font-bold text-slate-900">Каталог пока пуст</h4>
+            <p class="mx-auto mt-1 max-w-md text-sm text-slate-600">В каталоге ещё нет книг. Они появятся здесь, когда библиотекарь добавит их в систему.</p>
+          </div>
+        </article>
+
+        <!-- 5.3 Кабинет без займов -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-empty-cab-title">
+          <h3 id="st-empty-cab-title" class="m-0 text-base font-bold text-slate-900">Кабинет · займов пока нет</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Читатель ещё не брал книг: пустые текущие займы и пустая история.</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-6">
+            <div class="text-center">
+              <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-200 text-slate-700">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5Z"/></svg>
+              </div>
+              <h4 class="mt-3 text-lg font-bold text-slate-900">У вас пока нет займов</h4>
+              <p class="mx-auto mt-1 max-w-md text-sm text-slate-600">Когда библиотекарь оформит выдачу, книга и срок возврата появятся здесь.</p>
+              <a href="#desktop-catalog" class="btn btn-primary btn-sm mt-4 min-h-10">Перейти в каталог</a>
+            </div>
+            <div class="mt-5 border-t border-slate-200 pt-4">
+              <h4 class="m-0 text-sm font-bold text-slate-900">История займов</h4>
+              <p class="mt-1 mb-0 text-sm text-slate-600">Здесь появятся возвращённые книги. История сохраняется и после возврата.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5.4 Ошибка валидации формы -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-error-title">
+          <h3 id="st-error-title" class="m-0 text-base font-bold text-slate-900">Каталог · ошибка валидации формы поиска</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Серверный ответ Django-формы: сводка ошибок, <code>aria-invalid</code>, <code>aria-describedby</code> и текст ошибки у поля. Так же выглядит ответ после HTMX swap.</p>
+
+          <!--
+            Django + crispy-tailwind (предложение):
+            {% crispy filter_form %} с form_tag=False или ручной рендер полей;
+            crispy-tailwind даёт errorlist и классы полей, а aria-invalid/aria-describedby
+            и сводка ошибок добавляются общим шаблоном поля FND-04.
+          -->
+          <form method="get" action="#states" class="m-0 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5" novalidate aria-label="Пример формы с ошибками валидации">
+            <div role="alert" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Форма не отправлена: проверьте ошибки в полях.</p>
+                <ul class="mt-1 mb-0 list-disc pl-5">
+                  <li><a href="#st-err-q" class="link font-medium text-red-900">Поиск по названию или автору: слишком длинный запрос</a></li>
+                  <li><a href="#st-err-cat" class="link font-medium text-red-900">Категория: значение недоступно</a></li>
+                </ul>
+              </div>
+            </div>
+
+            <div>
+              <label for="st-err-q" class="mb-1 block text-sm font-semibold text-slate-900">Поиск по названию или автору</label>
+              <input id="st-err-q" name="q" type="search" value="алгоритмы структур данных теория вероятностей комбинаторика графы динамическое программирование" class="input field-invalid min-h-11 w-full" aria-invalid="true" aria-describedby="st-err-q-error st-err-q-hint" autocomplete="off">
+              <p id="st-err-q-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+                <span>Запрос слишком длинный: сократите его до 200 символов (сейчас 248).</span>
+              </p>
+              <p id="st-err-q-hint" class="mt-1 text-xs text-slate-600">Ищем по названию книги и имени автора. Регистр и пробелы по краям не важны.</p>
+            </div>
+
+            <div>
+              <label for="st-err-cat" class="mb-1 block text-sm font-semibold text-slate-900">Категория</label>
+              <select id="st-err-cat" name="category" class="select field-invalid min-h-11 w-full" aria-invalid="true" aria-describedby="st-err-cat-error">
+                <option value="" selected>Все категории</option>
+                <option value="inf">Информатика</option>
+                <option value="math">Математика</option>
+                <option value="hist">История</option>
+                <option value="lit">Художественная литература</option>
+              </select>
+              <p id="st-err-cat-error" class="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-800">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+                <span>Выберите категорию из списка: значение «unknown» недоступно.</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" class="btn btn-primary min-h-10">Найти</button>
+              <a href="#desktop-catalog" class="btn btn-outline min-h-10 bg-white">Сбросить</a>
+              <span class="text-xs text-slate-500">После ошибки фокус переносится на сводку ошибок, поля связаны с текстом через <code>aria-describedby</code>.</span>
+            </div>
+          </form>
+        </article>
+
+        <!-- 5.5 Загрузка, успех, ошибка сервера -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-feedback-title">
+          <h3 id="st-feedback-title" class="m-0 text-base font-bold text-slate-900">Загрузка, успех и ошибка сервера</h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Состояния HTMX-запроса: индикатор, защита от двойного submit, успешный swap и контролируемая ошибка.</p>
+
+          <div class="space-y-3">
+            <div role="status" aria-live="polite" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" class="size-6 shrink-0 animate-spin text-slate-700 motion-reduce:animate-none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <div>
+                <p class="m-0 text-sm font-semibold text-slate-900">Обновляем список книг…</p>
+                <p class="m-0 mt-0.5 text-xs text-slate-600">Контейнер результатов получает <code>aria-busy="true"</code>, кнопка «Найти» блокируется на время запроса.</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" class="btn btn-primary btn-disabled" disabled aria-disabled="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" class="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                Ищем книги…
+              </button>
+              <span class="text-xs text-slate-500">Подпись кнопки меняется на время запроса; спиннер скрыт от скринридера (<code>aria-hidden</code>), статус озвучивается отдельно.</span>
+            </div>
+
+            <div role="status" aria-live="polite" class="alert items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-900">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              <div>
+                <p class="m-0 font-semibold">Список обновлён</p>
+                <p class="m-0 mt-0.5">Найдено книг: 4. Доступность показана на 16 декабря 2026.</p>
+              </div>
+            </div>
+
+            <div role="alert" class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+              <div class="flex-1">
+                <p class="m-0 font-semibold">Не удалось загрузить список книг</p>
+                <p class="m-0 mt-0.5">Сервис временно недоступен. Данные не изменены — попробуйте ещё раз.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white">Повторить</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5.6 Видимый фокус -->
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="st-focus-title">
+          <h3 id="st-focus-title" class="m-0 text-base font-bold text-slate-900">Видимый фокус <code>:focus-visible</code></h3>
+          <p class="mt-1 mb-4 text-xs text-slate-500">Проверьте клавишей <kbd class="kbd kbd-sm">Tab</kbd> в любом фрейме макета. Ниже то же кольцо (3 px, отступ 2 px, контрастный синий) показано статически классом <code>.focus-demo</code>.</p>
+
+          <div class="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <button type="button" class="btn btn-primary focus-demo">Найти</button>
+            <button type="button" class="btn btn-outline bg-white focus-demo">Сбросить</button>
+            <a href="#desktop-catalog" class="link rounded px-1 font-semibold text-blue-800 focus-demo">Подробнее о книге</a>
+          </div>
+
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="st-focus-q" class="mb-1 block text-sm font-semibold text-slate-900">Поле в фокусе</label>
+              <input id="st-focus-q" type="search" value="алгоритмы" class="input focus-demo min-h-11 w-full bg-white" aria-describedby="st-focus-q-hint">
+              <p id="st-focus-q-hint" class="mt-1 text-xs text-slate-600">Кольцо фокуса не скрывается и не заменяется только сменой цвета.</p>
+            </div>
+            <div>
+              <label for="st-focus-cat" class="mb-1 block text-sm font-semibold text-slate-900">Список в фокусе</label>
+              <select id="st-focus-cat" class="select focus-demo min-h-11 w-full bg-white">
+                <option>Все категории</option>
+                <option>Информатика</option>
+                <option>Математика</option>
+              </select>
+              <p class="mt-1 text-xs text-slate-600">Фокус виден и на тёмной кнопке, и на светлом поле.</p>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <nav aria-label="Пример пагинации в фокусе">
+              <div class="join">
+                <a href="#states" class="join-item btn btn-sm btn-active focus-demo" aria-current="page">1</a>
+                <a href="#states" class="join-item btn btn-sm bg-white">2</a>
+              </div>
+            </nav>
+            <form method="post" action="#demo-logout" class="m-0">
+              <input type="hidden" name="csrfmiddlewaretoken" value="demo-csrf-token">
+              <button type="submit" class="btn btn-ghost btn-sm focus-demo">Выйти</button>
+            </form>
+            <span class="text-xs text-slate-500">Статическая демонстрация кольца фокуса</span>
+          </div>
+
+          <p class="mt-3 mb-0 text-xs text-slate-500">Порядок Tab совпадает с визуальным порядком; положительный <code>tabindex</code> не используется, скрытых ловушек фокуса нет. При <code>prefers-reduced-motion</code> анимации отключаются.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">
+    Дизайн-макет для ревью FND-04 · daisyUI 5 + Tailwind CSS 4 (CDN) · Вымышленные данные · Django Admin остаётся на Unfold
+  </footer>
+</body>
+</html>
