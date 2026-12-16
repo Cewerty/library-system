@@ -22,7 +22,13 @@ INSTALLED_APPS = [
     "crispy_forms",
     "crispy_tailwind",
     "django_htmx",
+    "accounts",
+    "catalog",
+    "circulation",
+    "audit",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
