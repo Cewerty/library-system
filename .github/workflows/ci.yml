@@ -19,8 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
+      # Pull the same pinned digests as compose.yaml through Google's public
+      # Docker Hub mirror to avoid anonymous Docker Hub auth/rate limits on CI runners.
       postgres:
-        image: postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+        image: mirror.gcr.io/library/postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
         env:
           POSTGRES_DB: library_dev
           POSTGRES_USER: library
@@ -33,7 +35,7 @@ jobs:
           --health-timeout 3s
           --health-retries 12
       valkey:
-        image: valkey/valkey:9.2.2-alpine3.25@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+        image: mirror.gcr.io/valkey/valkey:9.2.2-alpine3.25@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
         ports:
           - 127.0.0.1:6379:6379
         options: >-
