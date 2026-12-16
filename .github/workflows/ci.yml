@@ -105,6 +105,7 @@ jobs:
           import os
 
           import psycopg
+          from psycopg import sql
 
           with psycopg.connect(
               host=os.environ["POSTGRES_HOST"],
@@ -115,8 +116,9 @@ jobs:
               autocommit=True,
           ) as connection, connection.cursor() as cursor:
               cursor.execute(
-                  "CREATE ROLE library_test LOGIN PASSWORD %s CREATEDB",
-                  (os.environ["POSTGRES_TEST_PASSWORD"],),
+                  sql.SQL("CREATE ROLE library_test LOGIN PASSWORD {} CREATEDB").format(
+                      sql.Literal(os.environ["POSTGRES_TEST_PASSWORD"])
+                  )
               )
           PY
 
