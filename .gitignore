@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Django
+db.sqlite3
+static/dist/
+staticfiles/
+
+# Environment (local only; never commit .env)
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local audit export
+.requirements-audit.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
