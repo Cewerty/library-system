@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}UI-эталон: восстановление · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl space-y-5">
+    <header>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">FND-04 · UI smoke / recovery field reference</p>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Эталон формы восстановления</h1>
+      <p class="mt-2 text-sm text-slate-600">Проверяет общий шаблон поля для 8-значного кода и двух паролей по ADR-0019: код и пароли не возвращаются в HTML после ошибки. Демо-код: <code>00123456</code>; остальные значения дают ошибку.</p>
+    </header>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="reference-recovery-title">
+      <h2 id="reference-recovery-title" class="m-0 text-xl font-bold text-slate-900">Код + новый пароль</h2>
+      <div class="mt-4">
+        {% include "web/partials/_reference_recovery_form.html" %}
+      </div>
+    </section>
+    <p class="text-sm"><a href="{% url 'web:ui_reference' %}" class="link font-semibold text-blue-800">← К эталонной форме</a></p>
+  </div>
+{% endblock %}

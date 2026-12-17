@@ -1,0 +1,25 @@
+<div class="flex flex-wrap items-center gap-2">
+  <nav aria-label="Основная навигация">
+    <ul class="m-0 flex list-none flex-wrap items-center gap-1 p-0">
+      <li><a href="/catalog/" class="btn btn-ghost btn-sm min-h-10"{% if nav_active == "catalog" %} aria-current="page"{% endif %}>Каталог</a></li>
+      {% if nav_role == "reader" %}
+        <li><a href="/account/" class="btn btn-ghost btn-sm min-h-10"{% if nav_active == "account" %} aria-current="page"{% endif %}>Личный кабинет</a></li>
+      {% elif nav_role == "librarian" or nav_role == "admin" %}
+        <li><a href="/admin/" class="btn btn-ghost btn-sm min-h-10"{% if nav_active == "admin" %} aria-current="page"{% endif %}>Управление</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <div class="flex flex-wrap items-center gap-2">
+    {% if nav_role == "anonymous" %}
+      <a href="/auth/login/" class="btn btn-outline btn-sm min-h-10 bg-white">Войти</a>
+      <a href="/auth/register/" class="btn btn-primary btn-sm min-h-10">Регистрация</a>
+    {% else %}
+      <span class="text-sm text-slate-600">
+        {% if nav_role == "reader" %}Читатель{% elif nav_role == "librarian" %}Библиотекарь{% elif nav_role == "admin" %}Администратор{% endif %}:
+        <strong class="text-slate-900">{% firstof ui_username request.user.get_username "demo_reader" %}</strong>
+      </span>
+      {% include "includes/_logout_form.html" %}
+    {% endif %}
+  </div>
+</div>

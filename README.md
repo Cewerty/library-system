@@ -1,6 +1,6 @@
 # Library System — студенческая библиотека
 
-**Статус:** FND-01 bootstrap (каркас, настройки, lockfiles, dev/test Compose, CI и общие проверки). Прикладные пакеты FND-03/FND-04/FEAT-* ещё не реализованы.
+**Статус:** FND-01 bootstrap, FND-03 общие схема/контракты, FND-04 UI baseline (шаблоны, partials, crispy-tailwind, Stimulus/HTMX, Playwright smoke). Прикладные экраны FEAT-01/02/03/04 и production-контур OPS-01 ещё не реализованы.
 
 Система учёта физических книг студенческого клуба: каталог, поиск, самостоятельная регистрация читателей, выдача и возврат экземпляров, контроль просрочек и история займов. Дополнительная цель — ограниченный эксперимент по Agentic Software Engineering с переиспользованием инженерной инфраструктуры.
 
@@ -50,21 +50,22 @@
    ```
    `just compose <recipe>` — запуск любого рецепта justfile внутри сервиса `app` (например, `just compose migrate`).
 5. Быстрые проверки на хосте без Docker:
-   - `just check` — Ruff check/format, Pyright strict, `tsc --noEmit`, `manage.py check`, `makemigrations --check --dry-run`, production-сборка Vite/Tailwind с daisyUI;
-   - `just test-unit` — unit-тесты без внешних сервисов с покрытием `config` (порог 80% по ветвлениям);
+   - `just check` — Ruff check/format, Pyright strict, `tsc --noEmit`, `manage.py check`, `makemigrations --check --dry-run`, production-сборка Vite/Tailwind с daisyUI и crispy-tailwind;
+   - `just test-unit` — unit-тесты без внешних сервисов с покрытием `config` и `web` (порог 80% по ветвлениям);
+   - `just playwright` — production-сборка и Playwright smoke (`tests/e2e/ui-smoke.spec.ts`) через локальный WSGI smoke-сервер без БД; перед первым запуском выполните `npx playwright install --with-deps chromium`;
    - `just security` — Gitleaks с редактированием вывода, `pip-audit` по runtime-экспорту `uv.lock`, `npm audit`, `actionlint`, `zizmor`.
    Для `just migrate` и `just test` на хосте (вне Compose) задайте в окружении `POSTGRES_HOST`/`POSTGRES_PORT` и `VALKEY_URL`, указывающие на доступные реальные PostgreSQL 18 и Valkey 9.2; в CI используются сервис-контейнеры с теми же версиями.
 
-### Границы FND-01 и отложенные проверки
+### UI baseline FND-04 и границы пакетов
 
-FND-01 проверяет инфраструктуру и каркас: конфигурацию, health/readiness, чистую установку из lockfiles, Django checks, Ruff, Pyright, frontend-сборку, миграции на PostgreSQL и security/workflow-проверки. Следующие пакеты добавляют свои проверки в те же рецепты:
+FND-04 поставляет общие `templates/base.html`, `includes/` (шапка, ролевая навигация, футер, messages, POST-выход с CSRF), шаблоны ошибок 403/404/500/503, подключение production-ассетов через `static/dist/.vite/manifest.json`, общий шаблон поля crispy-tailwind с `aria-invalid`/`aria-describedby`/`errorlist`, Stimulus-контроллер `form-feedback` и HTMX-контракт partial/fallback с `Vary: HX-Request`. Минимальная страница проверки — `/ui/reference/` (а также `/ui/reference/panel/` и `/ui/reference/recovery/`): она использует только демо-данные и не заменяет пользовательские экраны.
 
 - FND-03: доменные модели/миграции `accounts`, `catalog`, `circulation`, `audit`, публичные контракты и тесты инвариантов на PostgreSQL/Valkey.
-- FND-04: общие шаблоны, partials, HTMX/Stimulus-контроллеры, crispy-tailwind, Playwright smoke.
-- FEAT-01/02/03/04: функциональные AC/INV срезы и Admin на Unfold.
+- FND-04: общие шаблоны, partials-инфраструктура, эталонная форма/контроллер, HTMX/CSRF-контракт, Tailwind/crispy-tailwind, Playwright smoke и CI-шаг.
+- FEAT-01/02/03/04: конкретные экраны каталога, входа/регистрации/восстановления и кабинета с реальными данными/сервисами, а также Admin/staff-экраны на Unfold; макет `design/fnd-04-mockup.html` остаётся дизайн-контрактом для них.
 - OPS-01: production Compose/Caddy, backup/restore и `check --deploy`.
 
-CI workflow `.github/workflows/ci.yml` запускает те же рецепты justfile на PostgreSQL 18.7 и Valkey 9.2.2 с закреплёнными образами и внешними Actions по полному SHA. Фактический прогон workflow выполняется в GitHub Actions; локально проверяются `actionlint` и `zizmor`.
+CI workflow `.github/workflows/ci.yml` запускает те же рецепты justfile на PostgreSQL 18.7 и Valkey 9.2.2 с закреплёнными образами и внешними Actions по полному SHA, устанавливает Playwright Chromium и запускает `just playwright`. Фактический прогон workflow выполняется в GitHub Actions; локально проверяются `actionlint` и `zizmor`.
 
 ## Ограничения эксперимента
 

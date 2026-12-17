@@ -27,6 +27,11 @@ npm-debug.log*
 # Local audit export
 .requirements-audit.txt
 
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+
 # OS / IDE
 .DS_Store
 Thumbs.db
