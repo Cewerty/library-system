@@ -324,6 +324,8 @@ class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeS
                         "title": "Код восстановления",
                         "link": reverse("admin:accounts_user_recovery_code"),
                         "icon": "key",
+                        "has_permission": True,
+                        "active": request.path == reverse("admin:accounts_user_recovery_code"),
                     }
                 ],
             }
