@@ -56,6 +56,8 @@ APP_PORT=18002
 
 DJANGO_DEBUG=true
 DJANGO_SECRET_KEY=insecure-local-test-only-secret-key-change-me-a-0123456789
+JWT_SECRET_KEY=insecure-local-test-only-jwt-secret-key-change-me-a-0123456789
+TRUSTED_PROXY_IPS=
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost:18002,http://127.0.0.1:18002
 DJANGO_TIME_ZONE=Asia/Yekaterinburg
@@ -81,6 +83,8 @@ APP_PORT=18003
 
 DJANGO_DEBUG=true
 DJANGO_SECRET_KEY=insecure-local-test-only-secret-key-change-me-b-0123456789
+JWT_SECRET_KEY=insecure-local-test-only-jwt-secret-key-change-me-b-0123456789
+TRUSTED_PROXY_IPS=
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost:18003,http://127.0.0.1:18003
 DJANGO_TIME_ZONE=Asia/Yekaterinburg

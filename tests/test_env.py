@@ -16,6 +16,8 @@ ENV_KEYS = (
     "DJANGO_ALLOWED_HOSTS",
     "DJANGO_CSRF_TRUSTED_ORIGINS",
     "DJANGO_TIME_ZONE",
+    "JWT_SECRET_KEY",
+    "TRUSTED_PROXY_IPS",
     "POSTGRES_DB",
     "POSTGRES_TEST_DB",
     "POSTGRES_USER",
@@ -31,6 +33,7 @@ ENV_KEYS = (
 
 BASE_VALUES: dict[str, Any] = {
     "django_secret_key": "test-only-secret-key-that-is-long-enough-for-validation-1234567890",
+    "jwt_secret_key": "test-only-jwt-secret-key-that-is-long-enough-0123456789",
     "django_allowed_hosts": "localhost,127.0.0.1",
     "django_csrf_trusted_origins": "http://localhost:8000",
     "postgres_db": "library_dev",
@@ -67,7 +70,9 @@ def test_valid_settings_parse_csv_and_defaults() -> None:
     assert settings.postgres_test_user == "library_test"
     assert settings.postgres_test_password is not None
     assert settings.log_level == "INFO"
+    assert settings.trusted_proxy_ips == []
     assert "test-only-secret-key" not in str(settings.django_secret_key)
+    assert "test-only-jwt-secret-key" not in str(settings.jwt_secret_key)
 
 
 def test_missing_required_values_fail_fast() -> None:
@@ -81,6 +86,16 @@ def test_missing_required_values_fail_fast() -> None:
 def test_short_secret_fails_fast() -> None:
     with pytest.raises(ValidationError):
         make_settings(django_secret_key="too-short")
+
+
+def test_short_jwt_secret_fails_fast() -> None:
+    with pytest.raises(ValidationError):
+        make_settings(jwt_secret_key="too-short")
+
+
+def test_trusted_proxy_ips_parse_csv() -> None:
+    settings = make_settings(trusted_proxy_ips="127.0.0.1, 10.0.0.2")
+    assert settings.trusted_proxy_ips == ["127.0.0.1", "10.0.0.2"]
 
 
 def test_invalid_port_fails_fast() -> None:

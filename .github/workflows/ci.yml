@@ -46,6 +46,7 @@ jobs:
     env:
       DJANGO_DEBUG: "false"
       DJANGO_SECRET_KEY: ci-only-secret-key-that-is-long-enough-for-validation-1234567890
+      JWT_SECRET_KEY: ci-only-jwt-secret-key-that-is-at-least-32-bytes-long-0123456789
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8000
       DJANGO_TIME_ZONE: Asia/Yekaterinburg

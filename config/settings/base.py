@@ -35,12 +35,23 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "accounts.middleware.AuthAttemptRateLimitMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
 ]
+
+JWT_SECRET_KEY = env.jwt_secret_key.get_secret_value()
+JWT_ISSUER = "library-system"
+JWT_AUDIENCE = "library-api"
+ACCOUNTS_TRUSTED_PROXY_IPS = list(env.trusted_proxy_ips)
+
+CSRF_COOKIE_NAME = "__Host-library_csrf"
+CSRF_COOKIE_PATH = "/"
+CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_SAMESITE = "Lax"
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -78,10 +89,8 @@ PASSWORD_HASHERS = [
 ]
 
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "accounts.passwords.PasswordLengthValidator"},
+    {"NAME": "accounts.passwords.LocalCommonPasswordValidator"},
 ]
 
 LANGUAGE_CODE = "ru-ru"

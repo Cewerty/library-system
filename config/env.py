@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     django_allowed_hosts: Annotated[list[str], NoDecode] = Field(min_length=1)
     django_csrf_trusted_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     django_time_zone: str = "Asia/Yekaterinburg"
+    jwt_secret_key: SecretStr = Field(min_length=32)
+    trusted_proxy_ips: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     postgres_db: str = Field(min_length=1)
     postgres_user: str = Field(min_length=1)
@@ -42,7 +44,12 @@ class Settings(BaseSettings):
     valkey_url: str = Field(min_length=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
-    @field_validator("django_allowed_hosts", "django_csrf_trusted_origins", mode="before")
+    @field_validator(
+        "django_allowed_hosts",
+        "django_csrf_trusted_origins",
+        "trusted_proxy_ips",
+        mode="before",
+    )
     @classmethod
     def _split_csv(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, str):
