@@ -163,23 +163,21 @@ class CirculationService:
             )
             return loan
 
+    def _transition_locked_copy(self, copy: BookCopy, target: str) -> None:
+        if copy.status == target:
+            return
+        self.catalog.apply_locked_loan_transition(copy, target)
+        copy.refresh_from_db(fields=["status"])
+        if copy.status != target:
+            raise CirculationConflictError("copy transition was not persisted")
+
     def _finish(
         self, actor: AbstractBaseUser, loan: Loan, copy: BookCopy, target: str, correlation_id: UUID
     ) -> datetime:
         before = copy.status
         lost = target == BookCopy.Status.LOST.value
         closed = _close(loan, Loan.Status.LOST.value if lost else Loan.Status.RETURNED.value)
-        if before != target:
-            # FEAT-02 runs its FSM on the locked row. The loan event owns both statuses.
-            updated = self.catalog.apply_loan_copy_status_local(
-                actor,
-                copy.pk,
-                target_status=target,
-                correlation_id=correlation_id,
-            )
-            copy.refresh_from_db(fields=["status"])
-            if updated.status != target or copy.status != target:
-                raise CirculationConflictError("copy transition was not persisted")
+        self._transition_locked_copy(copy, target)
         self._record(
             actor,
             loan,
@@ -267,19 +265,7 @@ class CirculationService:
             ):
                 raise CirculationConflictError("return cannot be reversed")
             before = loan.closed_at
-            if copy.status != BookCopy.Status.OK.value:
-                updated = self.catalog.apply_loan_copy_status_local(
-                    actor,
-                    copy.pk,
-                    target_status=BookCopy.Status.OK.value,
-                    correlation_id=correlation_id,
-                )
-                copy.refresh_from_db(fields=["status"])
-                if (
-                    updated.status != BookCopy.Status.OK.value
-                    or copy.status != BookCopy.Status.OK.value
-                ):
-                    raise CirculationConflictError("copy was not restored to OK")
+            self._transition_locked_copy(copy, BookCopy.Status.OK.value)
             loan.status = Loan.Status.ACTIVE.value
             loan.closed_at = None
             loan.save(update_fields=["status", "closed_at"])

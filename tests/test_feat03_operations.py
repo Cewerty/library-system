@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from accounts.models import User, UserRole
@@ -133,24 +134,38 @@ def test_midnight_availability_overdue_and_cancellation(monkeypatch: pytest.Monk
     assert AuditEvent.objects.filter(action="loan.cancelled").count() == 1
 
 
-def test_replay_and_compensation() -> None:
+@pytest.mark.parametrize("status", ["OK", "DAMAGED"])
+def test_replay_and_compensation(status: str) -> None:
     actor = make_user(role="librarian")
     loan = make_loan()
     key = uuid4()
 
     def give_back():
         return ops.return_loan(
-            actor, loan_id=loan.pk, copy_status="OK", idempotency_key=key, correlation_id=uuid4()
+            actor, loan_id=loan.pk, copy_status=status, idempotency_key=key, correlation_id=uuid4()
         )
 
-    result = give_back()
+    with CaptureQueriesContext(connection) as captured:
+        result = give_back()
+    statements = [query["sql"] for query in captured.captured_queries]
+    locks = [
+        sql.split(" FROM ")[1].split()[0].strip('"') for sql in statements if "FOR UPDATE" in sql
+    ]
+    assert locks == ["accounts_user", "catalog_book", "catalog_bookcopy", "circulation_loan"]
+    # The operation and idempotency helper each have one savepoint under pytest's transaction.
+    assert sum(sql.startswith("SAVEPOINT ") for sql in statements) == 2
+    loan.copy.refresh_from_db()
+    assert loan.copy.status == status
+    assert result.copy_status == status
     original = AuditEvent.objects.get()
-    assert available_count(loan.copy.book_id) == 1
+    assert original.action == "loan.returned"
+    assert original.payload["copy_status_after"] == status
+    assert available_count(loan.copy.book_id) == int(status == "OK")
     with pytest.raises(CirculationConflictError):
         ops.return_loan(
             actor,
             loan_id=loan.pk,
-            copy_status="OK",
+            copy_status=status,
             idempotency_key=uuid4(),
             correlation_id=uuid4(),
         )
@@ -158,7 +173,7 @@ def test_replay_and_compensation() -> None:
         ops.return_loan(
             actor,
             loan_id=loan.pk,
-            copy_status="DAMAGED",
+            copy_status="OK" if status == "DAMAGED" else "DAMAGED",
             idempotency_key=key,
             correlation_id=uuid4(),
         )
@@ -166,7 +181,14 @@ def test_replay_and_compensation() -> None:
         ops.reverse_return(actor, loan_id=loan.pk, reason=" ", correlation_id=uuid4())
     make_loan(reader=loan.reader)
     ops.reverse_return(actor, loan_id=loan.pk, reason="wrong copy", correlation_id=uuid4())
+    loan.copy.refresh_from_db()
+    assert loan.copy.status == "OK"
+    reversal = AuditEvent.objects.get(action="loan.return_reversal")
+    assert reversal.payload["closed_at_before"] == format_audit_datetime(result.closed_at)
     replay = give_back()
+    assert replay.copy_status == status
+    loan.copy.refresh_from_db()
+    assert loan.copy.status == "OK"
     assert replay.replayed and replay.closed_at == result.closed_at
     loan.refresh_from_db()
     assert loan.status == "ACTIVE" and loan.closed_at is None
@@ -201,6 +223,8 @@ def test_reversal_guards(block: str) -> None:
             ).status
             == "ACTIVE"
         )
+        copy.refresh_from_db()
+        assert copy.status == "OK"
         assert available_count(copy.book_id) == 0
     else:
         with pytest.raises(CirculationConflictError):
@@ -234,26 +258,64 @@ def test_guarded_active_and_deactivation() -> None:
     assert AuditEvent.objects.get().action == "loan.returned"
 
 
-def test_real_recorder_rollback(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lost_and_later_recovery() -> None:
+    actor = make_user(role="librarian")
+    loan = make_loan(reader=make_user(is_active=False))
+    result = ops.mark_loan_lost(actor, loan_id=loan.pk, correlation_id=uuid4())
+    loan.copy.refresh_from_db()
+    assert loan.copy.status == "LOST"
+    assert result.status == "LOST" and result.closed_at is not None
+    assert not active_loans(actor).exists()
+    event = AuditEvent.objects.get()
+    assert event.action == "loan.lost"
+    assert event.payload["copy_status_before"] == "OK"
+    assert event.payload["copy_status_after"] == "LOST"
+    ops.transition_book_copy(actor, loan.copy_id, target_status="OK", correlation_id=uuid4())
+    loan.refresh_from_db()
+    assert loan.status == "LOST" and loan.closed_at == result.closed_at
+    assert available_count(loan.copy.book_id) == 1
+    assert AuditEvent.objects.count() == 2
+
+
+@pytest.mark.parametrize("operation", ["OK", "DAMAGED", "LOST", "reversal"])
+def test_real_recorder_rollback(monkeypatch: pytest.MonkeyPatch, operation: str) -> None:
     actor = make_user(role="admin")
     loan = make_loan()
+    key = uuid4()
+    if operation == "reversal":
+        ops.return_loan(
+            actor,
+            loan_id=loan.pk,
+            copy_status="DAMAGED",
+            idempotency_key=key,
+            correlation_id=uuid4(),
+        )
+    loan.refresh_from_db()
+    before = (loan.status, loan.closed_at, loan.copy.status)
+    original_save = AuditEvent.save
 
-    def fail(*args: object, **kwargs: object) -> None:
+    def fail(event: AuditEvent, *args: object, **kwargs: object) -> None:
+        original_save(event, force_insert=True)
         raise RuntimeError("insert failed")
 
     monkeypatch.setattr(AuditEvent, "save", fail)
     with pytest.raises(RuntimeError, match="insert failed"):
-        ops.return_loan(
-            actor,
-            loan_id=loan.pk,
-            copy_status="OK",
-            idempotency_key=uuid4(),
-            correlation_id=uuid4(),
-        )
+        if operation == "LOST":
+            ops.mark_loan_lost(actor, loan_id=loan.pk, correlation_id=uuid4())
+        elif operation == "reversal":
+            ops.reverse_return(actor, loan_id=loan.pk, reason="error", correlation_id=uuid4())
+        else:
+            ops.return_loan(
+                actor,
+                loan_id=loan.pk,
+                copy_status=operation,
+                idempotency_key=key,
+                correlation_id=uuid4(),
+            )
     loan.refresh_from_db()
-    assert loan.status == "ACTIVE" and loan.closed_at is None
-    assert not AuditEvent.objects.exists()
-    assert not ReturnIdempotencyRecord.objects.exists()
+    assert (loan.status, loan.closed_at, loan.copy.status) == before
+    assert AuditEvent.objects.count() == int(operation == "reversal")
+    assert ReturnIdempotencyRecord.objects.filter(key=key).count() == int(operation == "reversal")
 
 
 @pytest.mark.parametrize("zone", ["UTC", "Asia/Yekaterinburg", "America/New_York"])

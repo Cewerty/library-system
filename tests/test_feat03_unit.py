@@ -23,20 +23,11 @@ class _FakeCatalog:
         self.steps = steps
         self.loan = loan
 
-    def apply_loan_copy_status_local(
-        self,
-        actor: object,
-        copy_id: int,
-        *,
-        target_status: str,
-        correlation_id: object,
-    ) -> BookCopy:
-        del actor, correlation_id
-        assert copy_id == self.copy.pk
+    def apply_locked_loan_transition(self, copy: BookCopy, target_status: str) -> None:
+        assert copy is self.copy
         assert self.loan.status != "ACTIVE" and self.loan.closed_at is not None
         self.steps.append(target_status)
         self.copy.status = target_status
-        return self.copy
 
 
 @pytest.mark.unit
