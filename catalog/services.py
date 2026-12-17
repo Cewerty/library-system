@@ -654,6 +654,20 @@ class LocalCatalogService:
             )
             return copy
 
+    def apply_locked_loan_transition(self, copy: BookCopy, target_status: str) -> None:
+        """Use the caller's locked copy and transaction. Circulation owns the audit."""
+        if not transaction.get_connection().in_atomic_block:
+            raise RuntimeError("loan transition requires an outer transaction")
+        if target_status not in LOAN_CLOSURE_STATUSES:
+            raise CatalogValidationError({"status": ["Некорректный статус возврата/потери."]})
+        if target_status == copy.status:
+            return
+        try:
+            apply_copy_status_transition(copy, target_status)
+        except InvalidBookCopyTransition as exc:
+            raise CatalogConflictError(str(exc)) from exc
+        copy.save(update_fields=["status"])
+
     def apply_loan_copy_status_local(
         self,
         actor: AbstractBaseUser,
@@ -662,31 +676,15 @@ class LocalCatalogService:
         target_status: str,
         correlation_id: UUID,
     ) -> BookCopy:
-        """Apply copy status as part of a FEAT-03 return/loss transaction.
-
-        Additive helper proposed for contracts.LocalCatalogOperations: it runs
-        the same FSM and updates BookCopy, but writes no AuditEvent because the
-        guarded circulation service records exactly one loan.returned or
-        loan.lost event carrying copy_status_before/copy_status_after. The
-        caller supplies the active-loan guard, locks and outer transaction.
-        """
-
-        del correlation_id  # audit is written by the guarded circulation service
-        if target_status not in LOAN_CLOSURE_STATUSES:
-            raise CatalogValidationError({"status": ["Некорректный статус возврата/потери."]})
+        """Compatibility entry point for callers that do not pass a locked copy."""
+        del correlation_id
         with transaction.atomic():
             ensure_catalog_manager(actor)
             try:
                 copy = BookCopy.objects.select_for_update().get(pk=copy_id)
             except BookCopy.DoesNotExist:
                 raise CatalogNotFoundError("Экземпляр не найден.") from None
-            if target_status == copy.status:
-                return copy
-            try:
-                apply_copy_status_transition(copy, target_status)
-            except InvalidBookCopyTransition as exc:
-                raise CatalogConflictError(str(exc)) from exc
-            copy.save(update_fields=["status"])
+            self.apply_locked_loan_transition(copy, target_status)
             return copy
 
     def set_book_archived_local(

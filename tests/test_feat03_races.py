@@ -10,13 +10,14 @@ import pytest
 from django.db import connection, connections, transaction
 from django.utils import timezone
 
+from accounts.contracts import UserAccessService
 from accounts.models import User
 from audit.models import AuditEvent
 from catalog.models import Book
 from circulation.constants import CLUB_TZ
 from circulation.contracts import CirculationConflictError, ReturnResult
 from circulation.models import Loan, ReturnIdempotencyRecord
-from circulation.queries import default_due_date
+from circulation.queries import active_loans, default_due_date
 from circulation.services import CirculationService
 from tests.factories import make_book_copy, make_loan, make_user
 
@@ -125,7 +126,7 @@ def test_last_overdue_return_against_issue() -> None:
 
 @pytest.mark.parametrize("archive", [True, False])
 def test_issue_waits_for_committed_parent_update(archive: bool) -> None:
-    """Exercise PostgreSQL row visibility only, before FEAT-01/02 integration."""
+    """Exercise PostgreSQL row visibility only, independently of the service races."""
     actor, reader = make_user(role="admin"), make_user()
     copy = make_book_copy()
     ready = Barrier(2, timeout=12)
@@ -153,3 +154,60 @@ def test_issue_waits_for_committed_parent_update(archive: bool) -> None:
         "CirculationConflictError" if archive else "InactiveReaderError",
     ]
     assert not Loan.objects.exists() and not AuditEvent.objects.exists()
+
+
+def test_issue_against_guarded_archive() -> None:
+    actor, reader = make_user(role="librarian"), make_user()
+    copy = make_book_copy()
+    archived, issued = race(
+        lambda: ops.archive_book(actor, copy.book_id, correlation_id=uuid4()),
+        lambda: ops.issue_loan(
+            actor,
+            reader_id=reader.pk,
+            copy_id=copy.pk,
+            due_date=default_due_date(),
+            correlation_id=uuid4(),
+        ),
+    )
+    copy.book.refresh_from_db()
+    event = AuditEvent.objects.get()
+    if archived is None:
+        assert issued == "CirculationConflictError"
+        assert copy.book.archived_at is not None and not Loan.objects.exists()
+        assert event.action == "book.archived" and event.entity_id == copy.book_id
+    else:
+        assert archived == "CirculationConflictError" and copy.book.archived_at is None
+        assert Loan.objects.get(status="ACTIVE") == issued
+        assert event.action == "loan.issued" and event.entity_id == Loan.objects.get().pk
+
+
+def test_issue_against_accounts_deactivation() -> None:
+    services = pytest.importorskip("accounts.services", reason="requires FEAT-01")
+    access: UserAccessService = services.DjangoUserAccessService()
+    admin, reader = make_user(role="admin"), make_user()
+    existing = make_loan(reader=reader)
+    copy = make_book_copy()
+    # FEAT-04 checks this predicate before asking for confirmation.
+    assert active_loans(admin).filter(reader_id=reader.pk).exists()
+    deactivated, issued = race(
+        lambda: access.deactivate_user(admin, reader.pk, correlation_id=uuid4()),
+        lambda: ops.issue_loan(
+            admin,
+            reader_id=reader.pk,
+            copy_id=copy.pk,
+            due_date=default_due_date(),
+            correlation_id=uuid4(),
+        ),
+    )
+    reader.refresh_from_db()
+    assert deactivated == reader and not reader.is_active and reader.auth_version == 1
+    assert issued == "InactiveReaderError" or isinstance(issued, Loan)
+    previous_due = existing.due_date
+    existing.refresh_from_db()
+    assert existing.status == "ACTIVE" and existing.due_date == previous_due
+    assert AuditEvent.objects.get(action="user.deactivated").entity_id == reader.pk
+    assert AuditEvent.objects.count() == 1 + int(isinstance(issued, Loan))
+    assert Loan.objects.filter(reader=reader, status="ACTIVE").count() == AuditEvent.objects.count()
+    if isinstance(issued, Loan):
+        assert Loan.objects.get(copy=copy) == issued
+        assert AuditEvent.objects.get(action="loan.issued").entity_id == issued.pk

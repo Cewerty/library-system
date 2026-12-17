@@ -146,6 +146,14 @@ class LocalCatalogOperations(Protocol):
         """
         ...
 
+    def apply_locked_loan_transition(self, copy: BookCopy, target_status: str) -> None:
+        """Persist an FSM transition for return, loss or reversal.
+
+        Circulation owns authorization, transaction, locks and the loan event.
+        The caller passes the locked copy while no ACTIVE loan exists.
+        """
+        ...
+
     def apply_loan_copy_status_local(
         self,
         actor: AbstractBaseUser,
