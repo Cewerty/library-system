@@ -146,9 +146,17 @@ def test_author_and_category_crud_archive_restore_and_audit() -> None:
     ]
 
     duplicate_archive_correlation = uuid4()
-    with pytest.raises(CatalogConflictError):
-        service.archive_author(actor, int(author.pk), correlation_id=duplicate_archive_correlation)
+    duplicate_archived = service.archive_author(
+        actor,
+        int(author.pk),
+        correlation_id=duplicate_archive_correlation,
+    )
+    assert duplicate_archived.pk == author.pk
+    assert duplicate_archived.archived_at == archived_at
+    assert duplicate_archived.name == "Пётр Иванов"
     assert _events(correlation_id=duplicate_archive_correlation) == []
+    author.refresh_from_db()
+    assert author.archived_at == archived_at
 
     restored_correlation = uuid4()
     restored = service.restore_author(
@@ -167,8 +175,16 @@ def test_author_and_category_crud_archive_restore_and_audit() -> None:
             },
         )
     ]
-    with pytest.raises(CatalogConflictError):
-        service.restore_author(actor, int(author.pk), correlation_id=uuid4())
+    duplicate_restore_correlation = uuid4()
+    duplicate_restored = service.restore_author(
+        actor,
+        int(author.pk),
+        correlation_id=duplicate_restore_correlation,
+    )
+    assert duplicate_restored.pk == author.pk
+    assert duplicate_restored.archived_at is None
+    assert duplicate_restored.name == "Пётр Иванов"
+    assert _events(correlation_id=duplicate_restore_correlation) == []
     with pytest.raises(CatalogNotFoundError):
         service.update_author(actor, 999_999, name="Нет", correlation_id=uuid4())
 
@@ -199,7 +215,20 @@ def test_author_and_category_crud_archive_restore_and_audit() -> None:
         correlation_id=archive_correlation,
     )
     assert archived_category.archived_at is not None
+    category_archived_at = archived_category.archived_at
     assert _events(correlation_id=archive_correlation)[0].action == "category.archived"
+    duplicate_category_archive_correlation = uuid4()
+    duplicate_archived_category = service.archive_category(
+        actor,
+        int(category.pk),
+        correlation_id=duplicate_category_archive_correlation,
+    )
+    assert duplicate_archived_category.pk == category.pk
+    assert duplicate_archived_category.archived_at == category_archived_at
+    assert duplicate_archived_category.name == "Программирование"
+    assert _events(correlation_id=duplicate_category_archive_correlation) == []
+    category.refresh_from_db()
+    assert category.archived_at == category_archived_at
     book.refresh_from_db()
     assert int(book.category_id) == int(category.pk)
 
@@ -239,6 +268,16 @@ def test_author_and_category_crud_archive_restore_and_audit() -> None:
     )
     assert restored_category.archived_at is None
     assert _events(correlation_id=restored_category_correlation)[0].action == "category.restored"
+    duplicate_category_restore_correlation = uuid4()
+    duplicate_restored_category = service.restore_category(
+        actor,
+        int(category.pk),
+        correlation_id=duplicate_category_restore_correlation,
+    )
+    assert duplicate_restored_category.pk == category.pk
+    assert duplicate_restored_category.archived_at is None
+    assert duplicate_restored_category.name == "Программирование"
+    assert _events(correlation_id=duplicate_category_restore_correlation) == []
     service.create_book(
         actor,
         title="После восстановления",
@@ -504,7 +543,7 @@ def test_book_copy_validation_unique_conflict_and_metadata_update() -> None:
             correlation_id=uuid4(),
         )
 
-    # Archive/restore local primitives are audited; duplicate state is a conflict.
+    # Archive/restore local primitives are audited; repeated state is a no-op.
     archive_correlation = uuid4()
     archived = service.set_book_copy_archived_local(
         actor,
@@ -513,21 +552,30 @@ def test_book_copy_validation_unique_conflict_and_metadata_update() -> None:
         correlation_id=archive_correlation,
     )
     assert archived.archived_at is not None
+    archived_at = archived.archived_at
     archive_events = _events(correlation_id=archive_correlation)
     assert len(archive_events) == 1
     assert archive_events[0].action == "book_copy.archived"
     assert archive_events[0].entity_type == "book_copy"
     assert archive_events[0].payload == {
         "archived_at_before": None,
-        "archived_at_after": format_audit_datetime(archived.archived_at),
+        "archived_at_after": format_audit_datetime(archived_at),
     }
-    with pytest.raises(CatalogConflictError):
-        service.set_book_copy_archived_local(
-            actor,
-            int(copy.pk),
-            archived=True,
-            correlation_id=uuid4(),
-        )
+    duplicate_archive_correlation = uuid4()
+    duplicate_archived = service.set_book_copy_archived_local(
+        actor,
+        int(copy.pk),
+        archived=True,
+        correlation_id=duplicate_archive_correlation,
+    )
+    assert duplicate_archived.pk == copy.pk
+    assert duplicate_archived.archived_at == archived_at
+    assert duplicate_archived.status == BookCopy.Status.OK
+    assert duplicate_archived.inventory_number == "INV-010"
+    assert int(duplicate_archived.book_id) == int(other_book.pk)
+    assert _events(correlation_id=duplicate_archive_correlation) == []
+    copy.refresh_from_db()
+    assert copy.archived_at == archived_at
     with pytest.raises(CatalogNotFoundError):
         service.set_book_copy_archived_local(
             actor,
@@ -552,6 +600,21 @@ def test_book_copy_validation_unique_conflict_and_metadata_update() -> None:
     )
     assert restored.archived_at is None
     assert _events(correlation_id=restore_correlation)[0].action == "book_copy.restored"
+    duplicate_restore_correlation = uuid4()
+    duplicate_restored = service.set_book_copy_archived_local(
+        actor,
+        int(copy.pk),
+        archived=False,
+        correlation_id=duplicate_restore_correlation,
+    )
+    assert duplicate_restored.pk == copy.pk
+    assert duplicate_restored.archived_at is None
+    assert duplicate_restored.status == BookCopy.Status.OK
+    assert duplicate_restored.inventory_number == "INV-010"
+    assert int(duplicate_restored.book_id) == int(other_book.pk)
+    assert _events(correlation_id=duplicate_restore_correlation) == []
+    copy.refresh_from_db()
+    assert copy.archived_at is None
 
 
 def test_inv15_fsm_matrix_persists_and_audits_on_postgresql() -> None:
@@ -923,6 +986,342 @@ def test_archive_operations_are_local_and_do_not_delete_rows() -> None:
         "delete_book_copy",
     ):
         assert not hasattr(service, forbidden_name)
+
+
+def test_archive_and_restore_are_idempotent_noops_for_all_catalog_entities() -> None:
+    service = LocalCatalogService(recorder=DjangoAuditRecorder())
+    actor = _librarian()
+    author = make_author(name="Автор для no-op")
+    category = make_category(name="Категория для no-op")
+    book = make_book(
+        title="Книга для no-op",
+        category=category,
+        isbn="NOOP-ISBN",
+        authors=[author],
+    )
+    copy = make_book_copy(
+        book=book,
+        inventory_number="NOOP-INV-1",
+        status=BookCopy.Status.DAMAGED,
+    )
+
+    # Author: real transition -> one event; repeat archive/restore -> no-op.
+    events_before = AuditEvent.objects.count()
+    author_archive_cid = uuid4()
+    archived_author = service.archive_author(
+        actor, int(author.pk), correlation_id=author_archive_cid
+    )
+    assert archived_author.archived_at is not None
+    author_archived_at = archived_author.archived_at
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=author_archive_cid)
+    ] == [("author.archived", "author", int(author.pk))]
+    assert AuditEvent.objects.count() == events_before + 1
+
+    author_noop_archive_cid = uuid4()
+    repeat_archived_author = service.archive_author(
+        actor, int(author.pk), correlation_id=author_noop_archive_cid
+    )
+    assert repeat_archived_author.pk == author.pk
+    assert repeat_archived_author.archived_at == author_archived_at
+    assert repeat_archived_author.name == "Автор для no-op"
+    assert _events(correlation_id=author_noop_archive_cid) == []
+    assert AuditEvent.objects.count() == events_before + 1
+    author.refresh_from_db()
+    assert author.archived_at == author_archived_at
+    assert author.name == "Автор для no-op"
+
+    author_restore_cid = uuid4()
+    restored_author = service.restore_author(
+        actor, int(author.pk), correlation_id=author_restore_cid
+    )
+    assert restored_author.archived_at is None
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=author_restore_cid)
+    ] == [("author.restored", "author", int(author.pk))]
+    assert AuditEvent.objects.count() == events_before + 2
+
+    author_noop_restore_cid = uuid4()
+    repeat_restored_author = service.restore_author(
+        actor, int(author.pk), correlation_id=author_noop_restore_cid
+    )
+    assert repeat_restored_author.pk == author.pk
+    assert repeat_restored_author.archived_at is None
+    assert repeat_restored_author.name == "Автор для no-op"
+    assert _events(correlation_id=author_noop_restore_cid) == []
+    assert AuditEvent.objects.count() == events_before + 2
+    author.refresh_from_db()
+    assert author.archived_at is None
+    assert author.name == "Автор для no-op"
+
+    # Category: real transition -> one event; repeat archive/restore -> no-op.
+    events_before = AuditEvent.objects.count()
+    category_archive_cid = uuid4()
+    archived_category = service.archive_category(
+        actor, int(category.pk), correlation_id=category_archive_cid
+    )
+    assert archived_category.archived_at is not None
+    category_archived_at = archived_category.archived_at
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=category_archive_cid)
+    ] == [("category.archived", "category", int(category.pk))]
+    assert AuditEvent.objects.count() == events_before + 1
+
+    category_noop_archive_cid = uuid4()
+    repeat_archived_category = service.archive_category(
+        actor, int(category.pk), correlation_id=category_noop_archive_cid
+    )
+    assert repeat_archived_category.pk == category.pk
+    assert repeat_archived_category.archived_at == category_archived_at
+    assert repeat_archived_category.name == "Категория для no-op"
+    assert _events(correlation_id=category_noop_archive_cid) == []
+    assert AuditEvent.objects.count() == events_before + 1
+    category.refresh_from_db()
+    assert category.archived_at == category_archived_at
+    assert category.name == "Категория для no-op"
+
+    category_restore_cid = uuid4()
+    restored_category = service.restore_category(
+        actor, int(category.pk), correlation_id=category_restore_cid
+    )
+    assert restored_category.archived_at is None
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=category_restore_cid)
+    ] == [("category.restored", "category", int(category.pk))]
+    assert AuditEvent.objects.count() == events_before + 2
+
+    category_noop_restore_cid = uuid4()
+    repeat_restored_category = service.restore_category(
+        actor, int(category.pk), correlation_id=category_noop_restore_cid
+    )
+    assert repeat_restored_category.pk == category.pk
+    assert repeat_restored_category.archived_at is None
+    assert repeat_restored_category.name == "Категория для no-op"
+    assert _events(correlation_id=category_noop_restore_cid) == []
+    assert AuditEvent.objects.count() == events_before + 2
+    category.refresh_from_db()
+    assert category.archived_at is None
+    assert category.name == "Категория для no-op"
+
+    # Book: real transition -> one event; repeat archive/restore -> no-op.
+    events_before = AuditEvent.objects.count()
+    book_archive_cid = uuid4()
+    archived_book = service.set_book_archived_local(
+        actor, int(book.pk), archived=True, correlation_id=book_archive_cid
+    )
+    assert archived_book.archived_at is not None
+    book_archived_at = archived_book.archived_at
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=book_archive_cid)
+    ] == [("book.archived", "book", int(book.pk))]
+    assert AuditEvent.objects.count() == events_before + 1
+
+    book_noop_archive_cid = uuid4()
+    repeat_archived_book = service.set_book_archived_local(
+        actor, int(book.pk), archived=True, correlation_id=book_noop_archive_cid
+    )
+    assert repeat_archived_book.pk == book.pk
+    assert repeat_archived_book.archived_at == book_archived_at
+    assert repeat_archived_book.title == "Книга для no-op"
+    assert repeat_archived_book.isbn == "NOOP-ISBN"
+    assert int(repeat_archived_book.category_id) == int(category.pk)
+    assert set(repeat_archived_book.authors.values_list("id", flat=True)) == {int(author.pk)}
+    assert _events(correlation_id=book_noop_archive_cid) == []
+    assert AuditEvent.objects.count() == events_before + 1
+    book.refresh_from_db()
+    assert book.archived_at == book_archived_at
+    assert book.title == "Книга для no-op"
+    assert book.isbn == "NOOP-ISBN"
+    assert int(book.category_id) == int(category.pk)
+    assert set(book.authors.values_list("id", flat=True)) == {int(author.pk)}
+
+    book_restore_cid = uuid4()
+    restored_book = service.set_book_archived_local(
+        actor, int(book.pk), archived=False, correlation_id=book_restore_cid
+    )
+    assert restored_book.archived_at is None
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=book_restore_cid)
+    ] == [("book.restored", "book", int(book.pk))]
+    assert AuditEvent.objects.count() == events_before + 2
+
+    book_noop_restore_cid = uuid4()
+    repeat_restored_book = service.set_book_archived_local(
+        actor, int(book.pk), archived=False, correlation_id=book_noop_restore_cid
+    )
+    assert repeat_restored_book.pk == book.pk
+    assert repeat_restored_book.archived_at is None
+    assert repeat_restored_book.title == "Книга для no-op"
+    assert repeat_restored_book.isbn == "NOOP-ISBN"
+    assert int(repeat_restored_book.category_id) == int(category.pk)
+    assert set(repeat_restored_book.authors.values_list("id", flat=True)) == {int(author.pk)}
+    assert _events(correlation_id=book_noop_restore_cid) == []
+    assert AuditEvent.objects.count() == events_before + 2
+    book.refresh_from_db()
+    assert book.archived_at is None
+    assert book.title == "Книга для no-op"
+    assert book.isbn == "NOOP-ISBN"
+    assert int(book.category_id) == int(category.pk)
+    assert set(book.authors.values_list("id", flat=True)) == {int(author.pk)}
+
+    # BookCopy: real transition -> one event; repeat archive/restore -> no-op.
+    events_before = AuditEvent.objects.count()
+    copy_archive_cid = uuid4()
+    archived_copy = service.set_book_copy_archived_local(
+        actor, int(copy.pk), archived=True, correlation_id=copy_archive_cid
+    )
+    assert archived_copy.archived_at is not None
+    copy_archived_at = archived_copy.archived_at
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=copy_archive_cid)
+    ] == [("book_copy.archived", "book_copy", int(copy.pk))]
+    assert AuditEvent.objects.count() == events_before + 1
+
+    copy_noop_archive_cid = uuid4()
+    repeat_archived_copy = service.set_book_copy_archived_local(
+        actor, int(copy.pk), archived=True, correlation_id=copy_noop_archive_cid
+    )
+    assert repeat_archived_copy.pk == copy.pk
+    assert repeat_archived_copy.archived_at == copy_archived_at
+    assert repeat_archived_copy.inventory_number == "NOOP-INV-1"
+    assert repeat_archived_copy.status == BookCopy.Status.DAMAGED
+    assert int(repeat_archived_copy.book_id) == int(book.pk)
+    assert _events(correlation_id=copy_noop_archive_cid) == []
+    assert AuditEvent.objects.count() == events_before + 1
+    copy.refresh_from_db()
+    assert copy.archived_at == copy_archived_at
+    assert copy.inventory_number == "NOOP-INV-1"
+    assert copy.status == BookCopy.Status.DAMAGED
+    assert int(copy.book_id) == int(book.pk)
+
+    copy_restore_cid = uuid4()
+    restored_copy = service.set_book_copy_archived_local(
+        actor, int(copy.pk), archived=False, correlation_id=copy_restore_cid
+    )
+    assert restored_copy.archived_at is None
+    assert [
+        (event.action, event.entity_type, event.entity_id)
+        for event in _events(correlation_id=copy_restore_cid)
+    ] == [("book_copy.restored", "book_copy", int(copy.pk))]
+    assert AuditEvent.objects.count() == events_before + 2
+
+    copy_noop_restore_cid = uuid4()
+    repeat_restored_copy = service.set_book_copy_archived_local(
+        actor, int(copy.pk), archived=False, correlation_id=copy_noop_restore_cid
+    )
+    assert repeat_restored_copy.pk == copy.pk
+    assert repeat_restored_copy.archived_at is None
+    assert repeat_restored_copy.inventory_number == "NOOP-INV-1"
+    assert repeat_restored_copy.status == BookCopy.Status.DAMAGED
+    assert int(repeat_restored_copy.book_id) == int(book.pk)
+    assert _events(correlation_id=copy_noop_restore_cid) == []
+    assert AuditEvent.objects.count() == events_before + 2
+    copy.refresh_from_db()
+    assert copy.archived_at is None
+    assert copy.inventory_number == "NOOP-INV-1"
+    assert copy.status == BookCopy.Status.DAMAGED
+    assert int(copy.book_id) == int(book.pk)
+
+
+def test_archive_and_restore_noops_still_require_catalog_permission() -> None:
+    service = LocalCatalogService(recorder=DjangoAuditRecorder())
+    librarian = _librarian()
+    reader = make_user(role="reader")
+    author = make_author(name="Автор прав")
+    category = make_category(name="Категория прав")
+    book = make_book(title="Книга прав", category=category)
+    copy = make_book_copy(book=book, inventory_number="PERM-NOOP-1")
+
+    service.archive_author(librarian, int(author.pk), correlation_id=uuid4())
+    service.archive_category(librarian, int(category.pk), correlation_id=uuid4())
+    service.set_book_archived_local(librarian, int(book.pk), archived=True, correlation_id=uuid4())
+    service.set_book_copy_archived_local(
+        librarian, int(copy.pk), archived=True, correlation_id=uuid4()
+    )
+    author.refresh_from_db()
+    category.refresh_from_db()
+    book.refresh_from_db()
+    copy.refresh_from_db()
+    author_archived_at = author.archived_at
+    category_archived_at = category.archived_at
+    book_archived_at = book.archived_at
+    copy_archived_at = copy.archived_at
+    events_before = AuditEvent.objects.count()
+    author_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.archive_author(reader, int(author.pk), correlation_id=author_denied_cid)
+    assert _events(correlation_id=author_denied_cid) == []
+    category_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.archive_category(reader, int(category.pk), correlation_id=category_denied_cid)
+    assert _events(correlation_id=category_denied_cid) == []
+    book_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.set_book_archived_local(
+            reader, int(book.pk), archived=True, correlation_id=book_denied_cid
+        )
+    assert _events(correlation_id=book_denied_cid) == []
+    copy_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.set_book_copy_archived_local(
+            reader, int(copy.pk), archived=True, correlation_id=copy_denied_cid
+        )
+    assert _events(correlation_id=copy_denied_cid) == []
+    assert AuditEvent.objects.count() == events_before
+    author.refresh_from_db()
+    category.refresh_from_db()
+    book.refresh_from_db()
+    copy.refresh_from_db()
+    assert author.archived_at == author_archived_at
+    assert category.archived_at == category_archived_at
+    assert book.archived_at == book_archived_at
+    assert copy.archived_at == copy_archived_at
+
+    service.restore_author(librarian, int(author.pk), correlation_id=uuid4())
+    service.restore_category(librarian, int(category.pk), correlation_id=uuid4())
+    service.set_book_archived_local(librarian, int(book.pk), archived=False, correlation_id=uuid4())
+    service.set_book_copy_archived_local(
+        librarian, int(copy.pk), archived=False, correlation_id=uuid4()
+    )
+    events_before = AuditEvent.objects.count()
+    author_restore_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.restore_author(reader, int(author.pk), correlation_id=author_restore_denied_cid)
+    assert _events(correlation_id=author_restore_denied_cid) == []
+    category_restore_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.restore_category(
+            reader, int(category.pk), correlation_id=category_restore_denied_cid
+        )
+    assert _events(correlation_id=category_restore_denied_cid) == []
+    book_restore_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.set_book_archived_local(
+            reader, int(book.pk), archived=False, correlation_id=book_restore_denied_cid
+        )
+    assert _events(correlation_id=book_restore_denied_cid) == []
+    copy_restore_denied_cid = uuid4()
+    with pytest.raises(CatalogPermissionError):
+        service.set_book_copy_archived_local(
+            reader, int(copy.pk), archived=False, correlation_id=copy_restore_denied_cid
+        )
+    assert _events(correlation_id=copy_restore_denied_cid) == []
+    assert AuditEvent.objects.count() == events_before
+    author.refresh_from_db()
+    category.refresh_from_db()
+    book.refresh_from_db()
+    copy.refresh_from_db()
+    assert author.archived_at is None
+    assert category.archived_at is None
+    assert book.archived_at is None
+    assert copy.archived_at is None
 
 
 def test_recorder_contract_rejects_unknown_or_missing_fields_via_real_recorder() -> None:

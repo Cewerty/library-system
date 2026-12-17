@@ -28,12 +28,15 @@ class CatalogConflictError(CatalogError):
 class LocalCatalogOperations(Protocol):
     """Synchronous local catalog capabilities (FEAT-02 implementation).
 
-    All mutations are audited through AuditRecorder in the caller's
-    transaction (or an atomic block opened by the operation). Author/Category
-    archiving is local. Book/BookCopy archive and BookCopy status transition
-    primitives are called by circulation guarded services inside an outer
-    transaction; they must not be exposed directly to views/Admin for
-    Book/BookCopy when the active-loan guard is required.
+    All real mutations are audited through AuditRecorder in the caller's
+    transaction (or an atomic block opened by the operation). Archive/restore
+    of an entity already in the target state is an idempotent no-op: the
+    operation succeeds after the permission check, preserves archived_at and
+    all other fields, and writes no AuditEvent. Author/Category archiving is
+    local. Book/BookCopy archive and BookCopy status transition primitives are
+    called by circulation guarded services inside an outer transaction; they
+    must not be exposed directly to views/Admin for Book/BookCopy when the
+    active-loan guard is required.
     """
 
     def create_author(
@@ -51,11 +54,15 @@ class LocalCatalogOperations(Protocol):
 
     def archive_author(
         self, actor: AbstractBaseUser, author_id: int, *, correlation_id: UUID
-    ) -> Author: ...
+    ) -> Author:
+        """Archive an author; already archived is an idempotent no-op."""
+        ...
 
     def restore_author(
         self, actor: AbstractBaseUser, author_id: int, *, correlation_id: UUID
-    ) -> Author: ...
+    ) -> Author:
+        """Restore an author; already active is an idempotent no-op."""
+        ...
 
     def create_category(
         self, actor: AbstractBaseUser, *, name: str, correlation_id: UUID
@@ -72,11 +79,15 @@ class LocalCatalogOperations(Protocol):
 
     def archive_category(
         self, actor: AbstractBaseUser, category_id: int, *, correlation_id: UUID
-    ) -> Category: ...
+    ) -> Category:
+        """Archive a category; already archived is an idempotent no-op."""
+        ...
 
     def restore_category(
         self, actor: AbstractBaseUser, category_id: int, *, correlation_id: UUID
-    ) -> Category: ...
+    ) -> Category:
+        """Restore a category; already active is an idempotent no-op."""
+        ...
 
     def create_book(
         self,
@@ -160,7 +171,13 @@ class LocalCatalogOperations(Protocol):
         *,
         archived: bool,
         correlation_id: UUID,
-    ) -> Book: ...
+    ) -> Book:
+        """Set Book archived state; already in target state is a no-op.
+
+        Caller supplies the ACTIVE-loan guard (and outer transaction/locks for
+        Book/BookCopy) before invoking this primitive.
+        """
+        ...
 
     def set_book_copy_archived_local(
         self,
@@ -169,4 +186,10 @@ class LocalCatalogOperations(Protocol):
         *,
         archived: bool,
         correlation_id: UUID,
-    ) -> BookCopy: ...
+    ) -> BookCopy:
+        """Set BookCopy archived state; already in target state is a no-op.
+
+        Caller supplies the ACTIVE-loan guard (and outer transaction/locks for
+        Book/BookCopy) before invoking this primitive.
+        """
+        ...

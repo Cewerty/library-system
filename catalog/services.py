@@ -150,9 +150,12 @@ class LocalCatalogService:
 
     Mutations check the current server-side role, open their own atomic block
     (nested as a savepoint when the caller already has a transaction) and write
-    exactly one AuditEvent through the injected AuditRecorder. Book/BookCopy
-    archive and BookCopy status primitives are local; FEAT-03 guarded services
-    own active-loan checks, lock ordering and the outer transaction.
+    exactly one AuditEvent through the injected AuditRecorder for a real state
+    change. Archive/restore of an entity already in the target state is an
+    idempotent no-op: permissions are still checked, but archived_at and other
+    fields are unchanged and no AuditEvent is written. Book/BookCopy archive
+    and BookCopy status primitives are local; FEAT-03 guarded services own
+    active-loan checks, lock ordering and the outer transaction.
     """
 
     def __init__(self, recorder: AuditRecorder | None = None) -> None:
@@ -269,12 +272,12 @@ class LocalCatalogService:
             before = author.archived_at
             if archived:
                 if before is not None:
-                    raise CatalogConflictError("Автор уже архивирован.")
+                    return author
                 after: datetime | None = timezone.now()
                 action = "author.archived"
             else:
                 if before is None:
-                    raise CatalogConflictError("Автор не находится в архиве.")
+                    return author
                 after = None
                 action = "author.restored"
             author.archived_at = after
@@ -386,12 +389,12 @@ class LocalCatalogService:
             before = category.archived_at
             if archived:
                 if before is not None:
-                    raise CatalogConflictError("Категория уже архивирована.")
+                    return category
                 after: datetime | None = timezone.now()
                 action = "category.archived"
             else:
                 if before is None:
-                    raise CatalogConflictError("Категория не находится в архиве.")
+                    return category
                 after = None
                 action = "category.restored"
             category.archived_at = after
@@ -694,7 +697,10 @@ class LocalCatalogService:
         archived: bool,
         correlation_id: UUID,
     ) -> Book:
-        """Set Book.archived_at; FEAT-03 guarded service checks ACTIVE loans."""
+        """Set Book.archived_at; repeated archive/restore is an idempotent no-op.
+
+        FEAT-03 guarded service checks ACTIVE loans before calling this method.
+        """
 
         with transaction.atomic():
             ensure_catalog_manager(actor)
@@ -705,12 +711,12 @@ class LocalCatalogService:
             before = book.archived_at
             if archived:
                 if before is not None:
-                    raise CatalogConflictError("Книга уже в архиве.")
+                    return book
                 after: datetime | None = timezone.now()
                 action = "book.archived"
             else:
                 if before is None:
-                    raise CatalogConflictError("Книга не находится в архиве.")
+                    return book
                 after = None
                 action = "book.restored"
             book.archived_at = after
@@ -736,7 +742,10 @@ class LocalCatalogService:
         archived: bool,
         correlation_id: UUID,
     ) -> BookCopy:
-        """Set BookCopy.archived_at; FEAT-03 guarded service checks ACTIVE loans."""
+        """Set BookCopy.archived_at; repeated archive/restore is an idempotent no-op.
+
+        FEAT-03 guarded service checks ACTIVE loans before calling this method.
+        """
 
         with transaction.atomic():
             ensure_catalog_manager(actor)
@@ -747,12 +756,12 @@ class LocalCatalogService:
             before = copy.archived_at
             if archived:
                 if before is not None:
-                    raise CatalogConflictError("Экземпляр уже архивирован.")
+                    return copy
                 after: datetime | None = timezone.now()
                 action = "book_copy.archived"
             else:
                 if before is None:
-                    raise CatalogConflictError("Экземпляр не находится в архиве.")
+                    return copy
                 after = None
                 action = "book_copy.restored"
             copy.archived_at = after

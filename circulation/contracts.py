@@ -142,21 +142,25 @@ class GuardedCirculationOperations(Protocol):
         """
         ...
 
-    def archive_book(
-        self, actor: AbstractBaseUser, book_id: int, *, correlation_id: UUID
-    ) -> None: ...
+    def archive_book(self, actor: AbstractBaseUser, book_id: int, *, correlation_id: UUID) -> None:
+        """Archive a book; already archived is a no-op unless ACTIVE loans exist."""
+        ...
 
-    def restore_book(
-        self, actor: AbstractBaseUser, book_id: int, *, correlation_id: UUID
-    ) -> None: ...
+    def restore_book(self, actor: AbstractBaseUser, book_id: int, *, correlation_id: UUID) -> None:
+        """Restore a book; already active is an idempotent no-op."""
+        ...
 
     def archive_book_copy(
         self, actor: AbstractBaseUser, copy_id: int, *, correlation_id: UUID
-    ) -> None: ...
+    ) -> None:
+        """Archive a copy; already archived is a no-op unless an ACTIVE loan exists."""
+        ...
 
     def restore_book_copy(
         self, actor: AbstractBaseUser, copy_id: int, *, correlation_id: UUID
-    ) -> None: ...
+    ) -> None:
+        """Restore a copy; already active is an idempotent no-op."""
+        ...
 
     def transition_book_copy(
         self,

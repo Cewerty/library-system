@@ -9,9 +9,11 @@ from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from accounts.models import User, UserRole
+from audit.contracts import format_audit_datetime
 from audit.models import AuditEvent
 from audit.queries import audit_event, audit_events
 from audit.recorder import DjangoAuditRecorder
+from catalog.models import Book
 from circulation.contracts import (
     CirculationConflictError,
     CirculationValidationError,
@@ -31,7 +33,14 @@ from circulation.queries import (
     reader_by_username,
 )
 from circulation.services import CirculationService
-from tests.factories import make_book_copy, make_loan, make_user
+from tests.factories import (
+    make_author,
+    make_book,
+    make_book_copy,
+    make_category,
+    make_loan,
+    make_user,
+)
 
 pytestmark = [pytest.mark.integration, pytest.mark.django_db]
 ops: GuardedCirculationOperations = CirculationService()
@@ -256,6 +265,217 @@ def test_due_date_update(zone: str) -> None:
         with pytest.raises(IntegrityError), transaction.atomic():
             Loan.objects.filter(pk=loan.pk).update(due_date=date(2026, 1, 1))
         assert Loan.objects.filter(pk=loan.pk).update(due_date=date(2026, 1, 2)) == 1
+
+
+def test_guarded_archive_restore_noop_and_audit() -> None:
+    actor = make_user(role="librarian")
+    reader = make_user(role="reader")
+    author = make_author(name="Автор guarded")
+    category = make_category(name="Категория guarded")
+    book = make_book(
+        title="Книга guarded",
+        category=category,
+        isbn="GUARD-ISBN",
+        authors=[author],
+    )
+    copy = make_book_copy(
+        book=book,
+        inventory_number="GUARD-COPY-1",
+        status="DAMAGED",
+    )
+
+    events_before = AuditEvent.objects.count()
+    book_archive_cid = uuid4()
+    ops.archive_book(actor, book.pk, correlation_id=book_archive_cid)
+    book.refresh_from_db()
+    assert book.archived_at is not None
+    book_archived_at = book.archived_at
+    assert [
+        (event.action, event.entity_type, event.entity_id, event.payload)
+        for event in AuditEvent.objects.filter(correlation_id=book_archive_cid)
+    ] == [
+        (
+            "book.archived",
+            "book",
+            book.pk,
+            {
+                "archived_at_before": None,
+                "archived_at_after": format_audit_datetime(book_archived_at),
+            },
+        )
+    ]
+    assert AuditEvent.objects.count() == events_before + 1
+
+    book_noop_archive_cid = uuid4()
+    ops.archive_book(actor, book.pk, correlation_id=book_noop_archive_cid)
+    book.refresh_from_db()
+    assert book.archived_at == book_archived_at
+    assert book.title == "Книга guarded"
+    assert book.isbn == "GUARD-ISBN"
+    assert int(book.category_id) == int(category.pk)
+    assert set(book.authors.values_list("id", flat=True)) == {int(author.pk)}
+    assert not AuditEvent.objects.filter(correlation_id=book_noop_archive_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 1
+
+    denied_book_archive_cid = uuid4()
+    with pytest.raises(PermissionDenied):
+        ops.archive_book(reader, book.pk, correlation_id=denied_book_archive_cid)
+    assert not AuditEvent.objects.filter(correlation_id=denied_book_archive_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 1
+    book.refresh_from_db()
+    assert book.archived_at == book_archived_at
+
+    book_restore_cid = uuid4()
+    ops.restore_book(actor, book.pk, correlation_id=book_restore_cid)
+    book.refresh_from_db()
+    assert book.archived_at is None
+    assert [
+        (event.action, event.entity_type, event.entity_id, event.payload)
+        for event in AuditEvent.objects.filter(correlation_id=book_restore_cid)
+    ] == [
+        (
+            "book.restored",
+            "book",
+            book.pk,
+            {
+                "archived_at_before": format_audit_datetime(book_archived_at),
+                "archived_at_after": None,
+            },
+        )
+    ]
+    assert AuditEvent.objects.count() == events_before + 2
+
+    book_noop_restore_cid = uuid4()
+    ops.restore_book(actor, book.pk, correlation_id=book_noop_restore_cid)
+    book.refresh_from_db()
+    assert book.archived_at is None
+    assert book.title == "Книга guarded"
+    assert book.isbn == "GUARD-ISBN"
+    assert int(book.category_id) == int(category.pk)
+    assert set(book.authors.values_list("id", flat=True)) == {int(author.pk)}
+    assert not AuditEvent.objects.filter(correlation_id=book_noop_restore_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 2
+
+    denied_book_restore_cid = uuid4()
+    with pytest.raises(PermissionDenied):
+        ops.restore_book(reader, book.pk, correlation_id=denied_book_restore_cid)
+    assert not AuditEvent.objects.filter(correlation_id=denied_book_restore_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 2
+    book.refresh_from_db()
+    assert book.archived_at is None
+
+    copy_archive_cid = uuid4()
+    ops.archive_book_copy(actor, copy.pk, correlation_id=copy_archive_cid)
+    copy.refresh_from_db()
+    assert copy.archived_at is not None
+    copy_archived_at = copy.archived_at
+    assert [
+        (event.action, event.entity_type, event.entity_id, event.payload)
+        for event in AuditEvent.objects.filter(correlation_id=copy_archive_cid)
+    ] == [
+        (
+            "book_copy.archived",
+            "book_copy",
+            copy.pk,
+            {
+                "archived_at_before": None,
+                "archived_at_after": format_audit_datetime(copy_archived_at),
+            },
+        )
+    ]
+    assert AuditEvent.objects.count() == events_before + 3
+
+    copy_noop_archive_cid = uuid4()
+    ops.archive_book_copy(actor, copy.pk, correlation_id=copy_noop_archive_cid)
+    copy.refresh_from_db()
+    assert copy.archived_at == copy_archived_at
+    assert copy.inventory_number == "GUARD-COPY-1"
+    assert copy.status == "DAMAGED"
+    assert int(copy.book_id) == int(book.pk)
+    assert not AuditEvent.objects.filter(correlation_id=copy_noop_archive_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 3
+
+    denied_copy_archive_cid = uuid4()
+    with pytest.raises(PermissionDenied):
+        ops.archive_book_copy(reader, copy.pk, correlation_id=denied_copy_archive_cid)
+    assert not AuditEvent.objects.filter(correlation_id=denied_copy_archive_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 3
+    copy.refresh_from_db()
+    assert copy.archived_at == copy_archived_at
+
+    copy_restore_cid = uuid4()
+    ops.restore_book_copy(actor, copy.pk, correlation_id=copy_restore_cid)
+    copy.refresh_from_db()
+    assert copy.archived_at is None
+    assert [
+        (event.action, event.entity_type, event.entity_id, event.payload)
+        for event in AuditEvent.objects.filter(correlation_id=copy_restore_cid)
+    ] == [
+        (
+            "book_copy.restored",
+            "book_copy",
+            copy.pk,
+            {
+                "archived_at_before": format_audit_datetime(copy_archived_at),
+                "archived_at_after": None,
+            },
+        )
+    ]
+    assert AuditEvent.objects.count() == events_before + 4
+
+    copy_noop_restore_cid = uuid4()
+    ops.restore_book_copy(actor, copy.pk, correlation_id=copy_noop_restore_cid)
+    copy.refresh_from_db()
+    assert copy.archived_at is None
+    assert copy.inventory_number == "GUARD-COPY-1"
+    assert copy.status == "DAMAGED"
+    assert int(copy.book_id) == int(book.pk)
+    assert not AuditEvent.objects.filter(correlation_id=copy_noop_restore_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 4
+
+    denied_copy_restore_cid = uuid4()
+    with pytest.raises(PermissionDenied):
+        ops.restore_book_copy(reader, copy.pk, correlation_id=denied_copy_restore_cid)
+    assert not AuditEvent.objects.filter(correlation_id=denied_copy_restore_cid).exists()
+    assert AuditEvent.objects.count() == events_before + 4
+    copy.refresh_from_db()
+    assert copy.archived_at is None
+
+
+def test_guarded_archive_with_active_loan_conflicts_even_in_target_state() -> None:
+    actor = make_user(role="librarian")
+    reader = make_user(role="reader")
+    old_archived_at = datetime(2026, 1, 1, tzinfo=UTC)
+
+    book = make_book(title="Занятая книга")
+    make_loan(copy=make_book_copy(book=book), reader=reader)
+    Book.objects.filter(pk=book.pk).update(archived_at=old_archived_at)
+    book.refresh_from_db()
+    events_before = AuditEvent.objects.count()
+    book_cid = uuid4()
+    with pytest.raises(CirculationConflictError):
+        ops.archive_book(actor, book.pk, correlation_id=book_cid)
+    assert not AuditEvent.objects.filter(correlation_id=book_cid).exists()
+    assert AuditEvent.objects.count() == events_before
+    book.refresh_from_db()
+    assert book.archived_at == old_archived_at
+
+    copy = make_book_copy(
+        book=make_book(title="Книга занятого экземпляра"),
+        inventory_number="LOAN-CONFLICT-1",
+        archived_at=old_archived_at,
+    )
+    make_loan(copy=copy, reader=reader)
+    events_before = AuditEvent.objects.count()
+    copy_cid = uuid4()
+    with pytest.raises(CirculationConflictError):
+        ops.archive_book_copy(actor, copy.pk, correlation_id=copy_cid)
+    assert not AuditEvent.objects.filter(correlation_id=copy_cid).exists()
+    assert AuditEvent.objects.count() == events_before
+    copy.refresh_from_db()
+    assert copy.archived_at == old_archived_at
+    assert copy.inventory_number == "LOAN-CONFLICT-1"
+    assert copy.status == "OK"
 
 
 def test_rejected_return_does_not_consume_key() -> None:
