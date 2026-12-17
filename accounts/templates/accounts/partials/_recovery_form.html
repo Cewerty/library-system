@@ -1,0 +1,27 @@
+{% load crispy_forms_tags %}
+<div id="recovery-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
+  <p id="recovery-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
+  <form method="post" action="{% url 'accounts:recovery' %}"
+        hx-post="{% url 'accounts:recovery' %}"
+        hx-target="#recovery-form-region" hx-swap="outerHTML"
+        hx-indicator="#recovery-form-indicator"
+        hx-disabled-elt="find button[type=submit]"
+        hx-sync="this:drop"
+        data-action="submit->form-feedback#guardSubmit htmx:beforeRequest->form-feedback#handleBeforeRequest htmx:afterRequest->form-feedback#handleAfterRequest htmx:afterSwap->form-feedback#handleAfterSwap"
+        novalidate aria-label="Форма восстановления доступа">
+    {% csrf_token %}
+    {% include "includes/_form_errors.html" with summary_id="recovery-form-errors" %}
+    <div class="space-y-1">
+      {% for field in form %}
+        {{ field|as_crispy_field }}
+      {% endfor %}
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn btn-primary min-h-11" data-form-feedback-target="submit" data-form-feedback-loading-label="Меняем пароль…">Установить новый пароль</button>
+      <span id="recovery-form-indicator" class="htmx-indicator items-center gap-2 text-sm text-slate-600" role="status">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+        Меняем пароль…
+      </span>
+    </div>
+  </form>
+</div>

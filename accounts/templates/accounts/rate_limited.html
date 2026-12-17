@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Слишком много попыток · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-6 shadow-sm md:p-8" role="alert" aria-labelledby="rate-limit-title">
+    <h1 id="rate-limit-title" class="mt-1 text-2xl font-bold text-slate-900">Слишком много попыток</h1>
+    <p class="mt-2 text-slate-700">Попробуйте ещё раз через {{ retry_after_seconds }} сек.</p>
+    <div class="mt-5 flex flex-wrap gap-2">
+      <a href="/auth/login/" class="btn btn-primary min-h-10">Ко входу</a>
+      <a href="/catalog/" class="btn btn-outline min-h-10 bg-white">В каталог</a>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+import contextlib
+from typing import Any
+from uuid import uuid4
+
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.middleware.csrf import rotate_token
+from django.shortcuts import redirect, render
+from django.utils.cache import patch_vary_headers
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_http_methods, require_POST
+
+from accounts.access import (
+    GENERIC_LOGIN_FAILED,
+    LOGOUT_MESSAGE,
+    RECOVERY_COMPLETED_MESSAGE,
+    REGISTERED_MESSAGE,
+    landing_url_for_user,
+    login_url,
+)
+from accounts.cookies import (
+    REFRESH_COOKIE_NAME,
+    clear_auth_cookies,
+    set_auth_cookies,
+)
+from accounts.errors import (
+    InvalidRecoveryCodeError,
+    InvalidTokenError,
+    PasswordPolicyError,
+    RegistrationError,
+    UsernameTakenError,
+)
+from accounts.forms import LoginForm, RecoveryForm, RegistrationForm
+from accounts.runtime import get_identity_adapter, get_token_service
+from accounts.services import redeem_recovery_code, register_user
+
+
+def _is_htmx(request: HttpRequest) -> bool:
+    return bool(getattr(request, "htmx", False))
+
+
+def _no_store(response: HttpResponse) -> HttpResponse:
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def _render_auth(
+    request: HttpRequest,
+    full_template: str,
+    partial_template: str,
+    context: dict[str, Any],
+    *,
+    status: int = 200,
+) -> HttpResponse:
+    template_name = partial_template if _is_htmx(request) else full_template
+    response = render(request, template_name, context, status=status)
+    patch_vary_headers(response, ["HX-Request"])
+    return _no_store(response)
+
+
+def _htmx_redirect(url: str) -> HttpResponse:
+    response = HttpResponse(status=200)
+    response["HX-Redirect"] = url
+    return _no_store(response)
+
+
+def _safe_next(request: HttpRequest, candidate: str | None) -> str | None:
+    if not candidate:
+        return None
+    if url_has_allowed_host_and_scheme(
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return candidate
+    return None
+
+
+@require_http_methods(["GET", "POST"])
+def register_view(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+        if form.is_valid():
+            cleaned = form.cleaned_data
+            try:
+                register_user(
+                    username=str(cleaned["username"]),
+                    first_name=str(cleaned["first_name"]),
+                    last_name=str(cleaned["last_name"]),
+                    patronymic=str(cleaned.get("patronymic", "")),
+                    faculty=str(cleaned["faculty"]),
+                    group=str(cleaned["group"]),
+                    password=str(cleaned["password"]),
+                    correlation_id=uuid4(),
+                )
+            except UsernameTakenError as exc:
+                form.add_error("username", str(exc))
+            except PasswordPolicyError as exc:
+                form.add_error("password", ValidationError(list(exc.messages)))
+            except RegistrationError as exc:
+                form.add_error(None, str(exc))
+            else:
+                messages.success(request, REGISTERED_MESSAGE)
+                target = login_url()
+                if _is_htmx(request):
+                    return _htmx_redirect(target)
+                return _no_store(redirect(target))
+    else:
+        form = RegistrationForm()
+    context: dict[str, Any] = {"form": form}
+    return _render_auth(
+        request,
+        "accounts/register.html",
+        "accounts/partials/_register_form.html",
+        context,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def login_view(request: HttpRequest) -> HttpResponse:
+    raw_next = request.POST.get("next") if request.method == "POST" else request.GET.get("next")
+    next_url = _safe_next(request, raw_next)
+    if request.method == "POST":
+        form = LoginForm(request.POST)
+        if form.is_valid():
+            username = str(form.cleaned_data["username"])
+            password = str(form.cleaned_data["password"])
+            user = get_identity_adapter().authenticate(username=username, password=password)
+            if user is None:
+                form.add_error(None, GENERIC_LOGIN_FAILED)
+            else:
+                pair = get_token_service().issue_session(user)
+                target = next_url or landing_url_for_user(user)
+                rotate_token(request)
+                response = _htmx_redirect(target) if _is_htmx(request) else redirect(target)
+                set_auth_cookies(response, pair)
+                return _no_store(response)
+    else:
+        form = LoginForm(initial={"next": next_url or ""})
+    context: dict[str, Any] = {"form": form, "next": next_url or ""}
+    return _render_auth(
+        request,
+        "accounts/login.html",
+        "accounts/partials/_login_form.html",
+        context,
+    )
+
+
+@require_POST
+def refresh_view(request: HttpRequest) -> HttpResponse:
+    refresh_token = request.COOKIES.get(REFRESH_COOKIE_NAME)
+    if not refresh_token:
+        return _no_store(JsonResponse({"detail": "unauthorized"}, status=401))
+    try:
+        pair = get_token_service().rotate_refresh(refresh_token)
+    except InvalidTokenError:
+        response = JsonResponse({"detail": "unauthorized"}, status=401)
+        clear_auth_cookies(response)
+        return _no_store(response)
+    response = JsonResponse({"ok": True})
+    set_auth_cookies(response, pair)
+    return _no_store(response)
+
+
+@require_POST
+def logout_view(request: HttpRequest) -> HttpResponse:
+    refresh_token = request.COOKIES.get(REFRESH_COOKIE_NAME)
+    if refresh_token:
+        with contextlib.suppress(InvalidTokenError):
+            get_token_service().revoke_session(refresh_token)
+    messages.success(request, LOGOUT_MESSAGE)
+    response = HttpResponseRedirect(login_url())
+    clear_auth_cookies(response)
+    return _no_store(response)
+
+
+@require_http_methods(["GET", "POST"])
+def recovery_view(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        form = RecoveryForm(request.POST)
+        if form.is_valid():
+            cleaned = form.cleaned_data
+            try:
+                redeem_recovery_code(
+                    str(cleaned["code"]),
+                    str(cleaned["password"]),
+                    correlation_id=uuid4(),
+                )
+            except InvalidRecoveryCodeError as exc:
+                form.add_error("code", str(exc))
+            except PasswordPolicyError as exc:
+                form.add_error("password", ValidationError(list(exc.messages)))
+            else:
+                messages.success(request, RECOVERY_COMPLETED_MESSAGE)
+                target = login_url()
+                if _is_htmx(request):
+                    return _htmx_redirect(target)
+                return _no_store(redirect(target))
+    else:
+        form = RecoveryForm()
+    context: dict[str, Any] = {"form": form}
+    return _render_auth(
+        request,
+        "accounts/recovery.html",
+        "accounts/partials/_recovery_form.html",
+        context,
+    )
+
+
+__all__ = [
+    "login_view",
+    "logout_view",
+    "recovery_view",
+    "refresh_view",
+    "register_view",
+]

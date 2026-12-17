@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Восстановление доступа · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl space-y-5">
+    <header>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Восстановление доступа</h1>
+      <p class="mt-2 text-sm text-slate-600">Код выдаётся очно сотрудником библиотеки после проверки личности. Введите 8-значный код и новый пароль. Письма не отправляются.</p>
+    </header>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="recovery-title">
+      <h2 id="recovery-title" class="m-0 text-xl font-bold text-slate-900">Код и новый пароль</h2>
+      <div class="mt-4">
+        {% include "accounts/partials/_recovery_form.html" %}
+      </div>
+      <p class="mt-4 mb-0 text-sm text-slate-600"><a href="{% url 'accounts:login' %}" class="link font-semibold text-blue-800">← Ко входу</a></p>
+    </section>
+  </div>
+{% endblock %}

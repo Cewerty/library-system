@@ -1,0 +1,28 @@
+{% load crispy_forms_tags %}
+<div id="login-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
+  <p id="login-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
+  <form method="post" action="{% url 'accounts:login' %}"
+        hx-post="{% url 'accounts:login' %}"
+        hx-target="#login-form-region" hx-swap="outerHTML"
+        hx-indicator="#login-form-indicator"
+        hx-disabled-elt="find button[type=submit]"
+        hx-sync="this:drop"
+        data-action="submit->form-feedback#guardSubmit htmx:beforeRequest->form-feedback#handleBeforeRequest htmx:afterRequest->form-feedback#handleAfterRequest htmx:afterSwap->form-feedback#handleAfterSwap"
+        novalidate aria-label="Форма входа">
+    {% csrf_token %}
+    {% include "includes/_form_errors.html" with summary_id="login-form-errors" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="space-y-1">
+      {% for field in form %}
+        {% if field.name != "next" %}{{ field|as_crispy_field }}{% endif %}
+      {% endfor %}
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn btn-primary min-h-11" data-form-feedback-target="submit" data-form-feedback-loading-label="Входим…">Войти</button>
+      <span id="login-form-indicator" class="htmx-indicator items-center gap-2 text-sm text-slate-600" role="status">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+        Проверяем данные…
+      </span>
+    </div>
+  </form>
+</div>

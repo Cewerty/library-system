@@ -1,0 +1,80 @@
+<div id="account-content" class="mt-4" aria-live="polite">
+  {% if loans_error %}
+    {% include "web/account/_loans_error.html" %}
+  {% else %}
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="m-0 text-sm text-slate-600">Активных: <strong>{{ active_count }}</strong> · Просрочено: <strong>{{ overdue_count }}</strong> · История: <strong>{{ history_count }}</strong></p>
+      <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white"
+              hx-get="{% url 'account:loans' %}"
+              hx-target="#account-content" hx-swap="outerHTML"
+              hx-indicator="#account-indicator" hx-disabled-elt="this">Обновить данные</button>
+    </div>
+    <span id="account-indicator" class="htmx-indicator mt-1 inline-flex items-center gap-2 text-sm text-slate-600" role="status">
+      <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+      Загружаем данные кабинета…
+    </span>
+
+    {% if total_count == 0 %}
+      {% include "web/account/_empty.html" %}
+    {% else %}
+      <section class="mt-4" aria-labelledby="active-title">
+        <h3 id="active-title" class="m-0 text-lg font-bold text-slate-900">Активные займы</h3>
+        {% if active_loans %}
+          <ul class="m-0 mt-2 list-none space-y-2 p-0">
+            {% for loan in active_loans %}
+              <li class="rounded-xl border border-slate-200 p-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <span class="break-anywhere font-semibold text-slate-900">{{ loan.book_title }}</span>
+                  <span class="badge status-active-badge border-emerald-300 bg-emerald-50 text-emerald-950">Активен</span>
+                </div>
+                <p class="m-0 mt-1 text-sm text-slate-600">Выдан: {{ loan.issued_at|date:"d.m.Y H:i" }} · Срок возврата: <strong>{{ loan.due_date|date:"d.m.Y" }}</strong></p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="mt-2 mb-0 text-sm text-slate-600">Активных займов без просрочки нет.</p>
+        {% endif %}
+      </section>
+
+      <section class="mt-4" aria-labelledby="overdue-title">
+        <h3 id="overdue-title" class="m-0 text-lg font-bold text-slate-900">Просроченные займы</h3>
+        {% if overdue_loans %}
+          <ul class="m-0 mt-2 list-none space-y-2 p-0">
+            {% for loan in overdue_loans %}
+              <li class="rounded-xl border border-red-200 bg-red-50 p-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <span class="break-anywhere font-semibold text-slate-900">{{ loan.book_title }}</span>
+                  <span class="badge status-overdue-badge border-red-300 bg-red-100 text-red-950">Просрочен</span>
+                </div>
+                <p class="m-0 mt-1 text-sm text-slate-700">Выдан: {{ loan.issued_at|date:"d.m.Y H:i" }} · Срок возврата: <strong>{{ loan.due_date|date:"d.m.Y" }}</strong></p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="mt-2 mb-0 text-sm text-slate-600">Просроченных займов нет.</p>
+        {% endif %}
+      </section>
+
+      <section class="mt-4" aria-labelledby="history-title">
+        <h3 id="history-title" class="m-0 text-lg font-bold text-slate-900">История займов</h3>
+        {% if history_loans %}
+          <ul class="m-0 mt-2 list-none space-y-2 p-0">
+            {% for loan in history_loans %}
+              <li class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <span class="break-anywhere font-semibold text-slate-900">{{ loan.book_title }}</span>
+                  <span class="badge border-slate-300 bg-white text-slate-800">
+                    {% if loan.status == "RETURNED" %}Возвращён{% elif loan.status == "LOST" %}Утрачен{% elif loan.status == "CANCELLED" %}Отменён{% else %}{{ loan.status }}{% endif %}
+                  </span>
+                </div>
+                <p class="m-0 mt-1 text-sm text-slate-600">Выдан: {{ loan.issued_at|date:"d.m.Y H:i" }} · Срок возврата: {{ loan.due_date|date:"d.m.Y" }}{% if loan.closed_at %} · Закрыт: {{ loan.closed_at|date:"d.m.Y H:i" }}{% endif %}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="mt-2 mb-2 text-sm text-slate-600">Завершённых займов пока нет.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% endif %}
+</div>

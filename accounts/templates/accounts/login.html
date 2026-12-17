@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Вход · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl space-y-5">
+    <header>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Вход в библиотеку</h1>
+      <p class="mt-2 text-sm text-slate-600">Войдите по имени пользователя и паролю. Регистрация открыта для всех посетителей.</p>
+    </header>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="login-title">
+      <h2 id="login-title" class="m-0 text-xl font-bold text-slate-900">Параметры входа</h2>
+      <div class="mt-4">
+        {% include "accounts/partials/_login_form.html" %}
+      </div>
+      <p class="mt-4 mb-0 text-sm text-slate-600">Нет аккаунта? <a href="{% url 'accounts:register' %}" class="link font-semibold text-blue-800">Зарегистрироваться</a></p>
+      <p class="mt-1 mb-0 text-sm text-slate-600">Забыли пароль? <a href="{% url 'accounts:recovery' %}" class="link font-semibold text-blue-800">Восстановление доступа</a></p>
+    </section>
+  </div>
+{% endblock %}
