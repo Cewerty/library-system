@@ -1,0 +1,8 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <p class="circ-hint">
+    Локальная дата клуба (Asia/Yekaterinburg): {{ today|date:"d.m.Y" }}.
+    Заём не просрочен в свою дату возврата и становится просроченным на следующий день.
+  </p>
+  {% include "admin/circulation/loan/_loans_table.html" %}
+{% endblock %}

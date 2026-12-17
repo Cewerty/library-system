@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+  <div class="circ-wrap" style="max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.5rem 0;">
+    <nav aria-label="Раздел выдачи и возврата" style="display: flex; flex-wrap: wrap; gap: .5rem 1rem;">
+      <a href="{% url 'admin:circulation_loan_issue' %}" style="text-decoration: underline;">Выдача займа</a>
+      <a href="{% url 'admin:circulation_loan_reader_lookup' %}" style="text-decoration: underline;">Поиск читателя</a>
+      <a href="{% url 'admin:circulation_loan_active' %}" style="text-decoration: underline;">Активные займы</a>
+      <a href="{% url 'admin:circulation_loan_overdue' %}" style="text-decoration: underline;">Просроченные займы</a>
+    </nav>
+    <p style="margin-top: .75rem;">Займы доступны только для просмотра; выдача, возврат, потеря, отмена и компенсация выполняются через защищённые действия.</p>
+  </div>
+  {{ block.super }}
+{% endblock %}

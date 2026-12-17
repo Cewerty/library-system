@@ -1,0 +1,54 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <p class="circ-hint">
+    Проверьте читателя по логину (ФИО, факультет, группа — через «Поиск читателя»
+    или по карточке после выдачи). Документ, его номер, скан или фото не запрашиваются
+    и не сохраняются.
+  </p>
+  {% if not has_available_copies %}
+    <p class="circ-card" role="status">Нет доступных экземпляров для выдачи.</p>
+  {% endif %}
+  <form method="post" action="" class="circ-form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="circ-errors" role="alert">
+        <strong>Не удалось оформить выдачу:</strong>
+        <ul class="circ-error-list">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    <p>
+      <label for="{{ form.reader_username.id_for_label }}">{{ form.reader_username.label }}</label>
+      {{ form.reader_username }}
+      {% if form.reader_username.errors %}
+        <span id="id_reader_username_errors" class="circ-error" role="alert">
+          {% for error in form.reader_username.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}
+        </span>
+      {% endif %}
+    </p>
+    <p>
+      <label for="{{ form.copy.id_for_label }}">{{ form.copy.label }}</label>
+      {{ form.copy }}
+      {% if form.copy.errors %}
+        <span id="id_copy_errors" class="circ-error" role="alert">
+          {% for error in form.copy.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}
+        </span>
+      {% endif %}
+    </p>
+    <p>
+      <label for="{{ form.due_date.id_for_label }}">{{ form.due_date.label }}</label>
+      {{ form.due_date }}
+      <span id="id_due_date_help" class="helptext">
+        По умолчанию — +14 календарных дней в часовом поясе клуба (Asia/Yekaterinburg).
+        Дату можно изменить до подтверждения; она не может быть раньше сегодняшней.
+      </span>
+      {% if form.due_date.errors %}
+        <span id="id_due_date_errors" class="circ-error" role="alert">
+          {% for error in form.due_date.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}
+        </span>
+      {% endif %}
+    </p>
+    <button type="submit" class="circ-btn">Выдать заём</button>
+  </form>
+{% endblock %}

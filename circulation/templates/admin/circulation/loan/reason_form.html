@@ -1,0 +1,40 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <section class="circ-card" aria-label="Сведения о займе">
+    <dl>
+      <dt>Заём</dt>
+      <dd>№{{ loan.pk }} ({{ loan.get_status_display }})</dd>
+      <dt>Читатель</dt>
+      <dd>{{ loan.reader.username }} — {{ loan.reader.last_name }} {{ loan.reader.first_name }}</dd>
+      <dt>Книга</dt>
+      <dd>{{ loan.copy.book.title }} — {{ loan.copy.inventory_number }}</dd>
+      <dt>Срок возврата</dt>
+      <dd>{{ loan.due_date|date:"d.m.Y" }}</dd>
+    </dl>
+  </section>
+  <form method="post" action="{{ action_url }}" class="circ-form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="circ-errors" role="alert">
+        <strong>Операция не выполнена:</strong>
+        <ul class="circ-error-list">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    <p>
+      <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+      {{ form.reason }}
+      {% if form.reason.errors %}
+        <span id="id_reason_errors" class="circ-error" role="alert">
+          {% for error in form.reason.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}
+        </span>
+      {% endif %}
+    </p>
+    <p class="circ-hint">Причина обязательна и сохраняется в аудите операции.</p>
+    <div class="circ-actions">
+      <button type="submit" class="circ-btn">{{ submit_label }}</button>
+      <a class="circ-btn" href="{% url 'admin:circulation_loan_change' loan.pk %}">Назад к займу</a>
+    </div>
+  </form>
+{% endblock %}

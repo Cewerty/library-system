@@ -1,0 +1,39 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <form method="get" action="" class="circ-form">
+    <p>
+      <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+      {{ form.username }}
+      {% if form.username.errors %}
+        <span id="id_username_errors" class="circ-error" role="alert">
+          {% for error in form.username.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}
+        </span>
+      {% endif %}
+    </p>
+    <button type="submit" class="circ-btn">Найти читателя</button>
+  </form>
+  {% if reader %}
+    <section class="circ-card" aria-labelledby="reader-found-title">
+      <h2 id="reader-found-title">Читатель найден</h2>
+      <dl>
+        <dt>ФИО</dt>
+        <dd>{{ reader_full_name }}</dd>
+        <dt>Факультет</dt>
+        <dd>{{ reader.faculty }}</dd>
+        <dt>Группа</dt>
+        <dd>{{ reader.group }}</dd>
+        <dt>Логин</dt>
+        <dd>{{ form.username.value }}</dd>
+      </dl>
+      <p class="circ-hint">
+        Сверьте личность читателя очно по этим данным. Номер, скан или фотография
+        документа не запрашиваются и не сохраняются.
+      </p>
+      <p>
+        <a class="circ-btn" href="{% url 'admin:circulation_loan_issue' %}?reader_username={{ form.username.value|urlencode }}">Перейти к выдаче</a>
+      </p>
+    </section>
+  {% elif searched and not form.username.errors %}
+    <p role="status">Читатель не найден.</p>
+  {% endif %}
+{% endblock %}
