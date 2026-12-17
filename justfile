@@ -50,7 +50,7 @@ check: lint typecheck typecheck-js django-check migrations-check build-frontend
 
 # Full test suite (integration tests require real PostgreSQL/Valkey).
 test:
-    uv run pytest --cov=config --cov-branch --cov-report=term-missing
+    uv run pytest --cov=accounts --cov=catalog --cov=circulation --cov=audit --cov=config --cov-branch --cov-report=term-missing
 
 # Unit tests only, for machines without Compose runtime.
 test-unit:

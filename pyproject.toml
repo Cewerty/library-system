@@ -48,6 +48,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "config/settings/*.py" = ["F403", "F405"]
+"*/migrations/*.py" = ["E501", "I001", "RUF012"]
+"*/models.py" = ["RUF001", "RUF012"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -55,7 +57,7 @@ quote-style = "double"
 [tool.pyright]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
-include = ["config", "tests", "manage.py"]
+include = ["accounts", "catalog", "circulation", "audit", "config", "tests", "manage.py"]
 exclude = ["**/migrations", "static/dist", "staticfiles", ".venv", "node_modules"]
 venvPath = "."
 venv = ".venv"
@@ -72,7 +74,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["config"]
+source = ["accounts", "catalog", "circulation", "audit", "config"]
 
 [tool.coverage.report]
 fail_under = 80
