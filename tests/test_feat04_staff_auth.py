@@ -92,6 +92,10 @@ def test_admin_login_uses_identity_port_sets_cookie_contract_and_no_jwt(
 
     monkeypatch.setattr("accounts.runtime.get_token_service", fail_token_service)
     monkeypatch.setattr("accounts.admin_site.get_token_service", fail_token_service, raising=False)
+    monkeypatch.setattr(
+        "accounts.tokens.JwtTokenService.issue_session",
+        fail_token_service,
+    )
 
     client = secure_client(enforce_csrf_checks=True)
     token = fetch_csrf(client, "/admin/login/")

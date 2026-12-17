@@ -447,7 +447,7 @@ class StaffUserAdmin(_AdminOnlyModelAdmin):
         active_loans = _active_loans_warning(actor, int(target.pk))
         form_error = ""
         if request.method == "POST":
-            if request.POST.get("confirm") != "yes":
+            if not request.POST.get("confirm"):
                 form_error = "Подтвердите деактивацию пользователя."
             else:
                 try:

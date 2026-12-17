@@ -199,7 +199,9 @@ def test_librarian_cannot_list_edit_promote_or_deactivate_users(
     reader = make_user(username="reader_guard", role="reader", password=VALID_PASSWORD)
     client = secure_client(enforce_csrf_checks=True)
     login_admin(client, username="librarian_guard")
-    assert client.get("/admin/", secure=True).status_code == 200
+    index_page = client.get("/admin/", secure=True)
+    assert index_page.status_code == 200
+    assert "/admin/accounts/user/recovery-code/" in index_page.content.decode()
     token = admin_csrf(client)
     assert client.get("/admin/accounts/user/", secure=True).status_code == 403
     assert client.get(f"/admin/accounts/user/{reader.pk}/change/", secure=True).status_code == 403
