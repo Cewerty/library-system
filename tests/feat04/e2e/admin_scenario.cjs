@@ -71,10 +71,13 @@ function waitForReady(attempts = 120) {
   try {
     await waitForReady();
     const seed = JSON.parse(fs.readFileSync(SEED, "utf8"));
+    const executablePath =
+      process.env.PLAYWRIGHT_EXECUTABLE_PATH ||
+      (process.platform === "win32"
+        ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        : undefined);
     browser = await chromium.launch({
-      executablePath:
-        process.env.PLAYWRIGHT_EXECUTABLE_PATH ||
-        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      ...(executablePath ? { executablePath } : {}),
       headless: true,
     });
     const context = await browser.newContext({

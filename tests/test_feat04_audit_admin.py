@@ -239,7 +239,7 @@ def test_audit_filters_tampering_and_counts_stay_inside_scope() -> None:
     assert _result_context(response).result_count == 0
     assert str(hidden.correlation_id) not in response.content.decode()
 
-    response = client.get(changelist_url, {"entity_id": str(hidden.pk)})
+    response = client.get(changelist_url, {"entity_id": str(hidden.entity_id)})
     assert response.status_code == 200
     assert _result_context(response).result_count == 0
     assert str(hidden.correlation_id) not in response.content.decode()

@@ -307,6 +307,11 @@ def test_recovery_code_issuance_form_permissions_no_store_and_no_secret_leaks(
     assert messages_cookie is None or code not in messages_cookie.value
     assert code not in issued.cookies
     assert "no-store" in issued["Cache-Control"]
+    # Librarians cannot open the admin-only user change page, so no dead link.
+    assert f'href="/admin/accounts/user/{reader.pk}/change/"' not in html
+    assert (
+        lib_client.get(f"/admin/accounts/user/{reader.pk}/change/", secure=True).status_code == 403
+    )
     # GET after success still returns only the form, never the code.
     later = lib_client.get(url, secure=True)
     assert later.status_code == 200
@@ -346,7 +351,9 @@ def test_recovery_code_issuance_form_permissions_no_store_and_no_secret_leaks(
     )
     assert admin_issued.status_code == 200
     assert admin_issued["Cache-Control"] == "no-store"
-    admin_match = CODE_RE.search(admin_issued.content.decode())
+    admin_html = admin_issued.content.decode()
+    assert f'href="/admin/accounts/user/{other_librarian.pk}/change/"' in admin_html
+    admin_match = CODE_RE.search(admin_html)
     assert admin_match is not None
     assert admin_match.group(1) != code
     assert RecoveryCode.objects.count() == 2

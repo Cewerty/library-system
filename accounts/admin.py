@@ -385,6 +385,7 @@ class StaffUserAdmin(_AdminOnlyModelAdmin):
                                 "target_user": target,
                                 "issued_code": issued.code,
                                 "expires_at": issued.expires_at,
+                                "can_view_target_user": role == ADMIN_ONLY_ROLE,
                             },
                         )
                         response["Cache-Control"] = "no-store"

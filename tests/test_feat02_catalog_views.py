@@ -11,6 +11,9 @@ from django.db import DatabaseError
 from django.test import Client
 from django.utils import timezone
 
+from accounts.cookies import ACCESS_COOKIE_NAME
+from accounts.models import User
+from accounts.runtime import get_token_service
 from audit.models import AuditEvent
 from catalog import queries as catalog_queries
 from catalog.models import Book, BookCopy
@@ -257,6 +260,13 @@ def test_availability_is_computed_from_copies_and_loans_two_one_two(client: Clie
     assert client.get(f"/catalog/{archived_book.pk}/").status_code == 404
 
 
+def _jwt_client(user: User) -> Client:
+    pair = get_token_service().issue_session(user)
+    client = Client()
+    client.cookies[ACCESS_COOKIE_NAME] = pair.access_token
+    return client
+
+
 def test_archive_visibility_and_detail_access(client: Client) -> None:
     archived = make_book(title="Скрытая архивная книга")
     make_book_copy(book=archived, inventory_number="ARCH-INV-1")
@@ -277,8 +287,7 @@ def test_archive_visibility_and_detail_access(client: Client) -> None:
     assert client.get(f"/catalog/{archived.pk}/", {"archived": "1"}).status_code == 404
 
     reader = make_user(role="reader")
-    reader_client = Client()
-    reader_client.force_login(reader)
+    reader_client = _jwt_client(reader)
     assert (
         "Скрытая архивная книга"
         not in reader_client.get("/catalog/", {"archived": "1"}).content.decode()
@@ -287,8 +296,17 @@ def test_archive_visibility_and_detail_access(client: Client) -> None:
     assert "Показать архивные книги" not in reader_client.get("/catalog/").content.decode()
 
     librarian = make_user(role="librarian")
-    librarian_client = Client()
-    librarian_client.force_login(librarian)
+    # A Django staff session alone must not authenticate the public catalog
+    # route (ADR-0002: ordinary routes accept only JWT).
+    session_only = Client()
+    session_only.force_login(librarian)
+    assert "Показать архивные книги" not in session_only.get("/catalog/").content.decode()
+    assert (
+        "Скрытая архивная книга"
+        not in session_only.get("/catalog/", {"archived": "1"}).content.decode()
+    )
+
+    librarian_client = _jwt_client(librarian)
     assert "Показать архивные книги" in librarian_client.get("/catalog/").content.decode()
     default_staff = librarian_client.get("/catalog/")
     assert "Скрытая архивная книга" not in default_staff.content.decode()
@@ -303,8 +321,7 @@ def test_archive_visibility_and_detail_access(client: Client) -> None:
     assert "ARCH-INV-1" not in archived_html
 
     admin = make_user(role="admin")
-    admin_client = Client()
-    admin_client.force_login(admin)
+    admin_client = _jwt_client(admin)
     assert (
         "Скрытая архивная книга"
         in admin_client.get("/catalog/", {"archived": "1"}).content.decode()

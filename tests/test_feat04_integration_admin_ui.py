@@ -161,7 +161,10 @@ def test_admin_login_cookie_contract_and_contour_isolation(
 
     index = client.get("/admin/", secure=True)
     assert index.status_code == 200
-    assert "__Secure-library_admin_session" not in index.content.decode()
+    index_html = index.content.decode()
+    assert "__Secure-library_admin_session" not in index_html
+    assert 'href="/admin/password_change/"' not in index_html
+    assert 'href="/catalog/"' in index_html
     assert RefreshSession.objects.count() == 0
 
     # Staff session does not authenticate ordinary JWT routes.
@@ -452,17 +455,79 @@ def test_spec_end_to_end_admin_catalog_circulation_audit(
     )
     assert denied_event.status_code in (302, 403, 404)
 
-    # 9. Hard delete and AuditEvent mutations are blocked even for superuser.
+    # 9. Hard delete and AuditEvent mutations are blocked even for superuser,
+    # with a valid CSRF token so the refusal comes from the permission block.
     bootstrap.is_superuser = True
     bootstrap.save(update_fields=["is_superuser"])
     super_client = secure_client(enforce_csrf_checks=True)
     _admin_login(super_client, bootstrap.username)
-    for path in (
-        f"/admin/catalog/book/{book.pk}/delete/",
-        f"/admin/audit/auditevent/{roles_event.pk}/delete/",
-        f"/admin/catalog/bookcopy/{copy1.pk}/delete/",
+    for page_path, delete_path in (
+        (
+            f"/admin/catalog/book/{book.pk}/change/",
+            f"/admin/catalog/book/{book.pk}/delete/",
+        ),
+        (
+            f"/admin/audit/auditevent/{roles_event.pk}/change/",
+            f"/admin/audit/auditevent/{roles_event.pk}/delete/",
+        ),
+        (
+            f"/admin/catalog/bookcopy/{copy1.pk}/change/",
+            f"/admin/catalog/bookcopy/{copy1.pk}/delete/",
+        ),
     ):
-        response = super_client.post(path, {"post": "yes"}, secure=True)
-        assert response.status_code in (403, 404), path
+        response = _post_action_with_csrf(
+            super_client,
+            page_path=page_path,
+            action_path=delete_path,
+            data={"post": "yes"},
+        )
+        assert response.status_code in (403, 404), delete_path
     assert Book.objects.filter(pk=book.pk).exists()
     assert AuditEvent.objects.filter(pk=roles_event.pk).exists()
+    assert BookCopy.objects.filter(pk=copy1.pk).exists()
+
+
+@pytest.mark.django_db
+def test_catalog_archived_visibility_uses_jwt_and_not_staff_session(
+    settings: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Any,
+) -> None:
+    configure_auth_settings(settings, monkeypatch, tmp_path, root_urlconf="config.urls")
+    bootstrap = _bootstrap_admin("feat04_catalog_scope_admin")
+    librarian = make_user(
+        username="feat04_catalog_scope_lib", password=VALID_PASSWORD, role="reader"
+    )
+    _role(bootstrap, librarian, "librarian")
+    archived = Book.objects.create(
+        title="Feat04 Archived Scope Book",
+        category=Category.objects.create(name="Feat04 Scope Category"),
+        archived_at=timezone.now(),
+    )
+
+    # Librarian with JWT can explicitly include archived catalog entries.
+    librarian_client = secure_client(enforce_csrf_checks=True)
+    login_page = librarian_client.get("/auth/login/", secure=True)
+    login_token = extract_csrf(login_page.content.decode())
+    logged_in = librarian_client.post(
+        "/auth/login/",
+        {
+            "username": librarian.username,
+            "password": VALID_PASSWORD,
+            "csrfmiddlewaretoken": login_token,
+        },
+        secure=True,
+    )
+    assert logged_in.status_code == 302
+    jwt_response = librarian_client.get("/catalog/", {"archived": "1"}, secure=True)
+    assert jwt_response.status_code == 200
+    assert archived.title in jwt_response.content.decode()
+    assert librarian_client.get(f"/catalog/{archived.pk}/", secure=True).status_code == 200
+
+    # A valid Admin staff session alone must not authenticate the catalog route.
+    staff_only = secure_client(enforce_csrf_checks=True)
+    _admin_login(staff_only, bootstrap.username)
+    staff_catalog = staff_only.get("/catalog/", {"archived": "1"}, secure=True)
+    assert staff_catalog.status_code == 200
+    assert archived.title not in staff_catalog.content.decode()
+    assert staff_only.get(f"/catalog/{archived.pk}/", secure=True).status_code == 404

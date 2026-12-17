@@ -315,8 +315,13 @@ def test_admin_login_429_retry_after_and_503_fail_closed_without_session(
 @pytest.mark.django_db
 def test_admin_login_csrf_required_and_invalid_csrf_spends_attempt_before_view(
     staff_env: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    settings: Any,
 ) -> None:
+    del staff_env
     make_admin("admin_csrf")
+    small = FakeRateLimiter(RateLimitConfig(login_pair_limit=1))
+    monkeypatch.setattr("accounts.middleware.get_rate_limiter", lambda: small)
     client = secure_client(enforce_csrf_checks=True)
     token = fetch_csrf(client, "/admin/login/")
     no_csrf = client.post(
@@ -327,9 +332,9 @@ def test_admin_login_csrf_required_and_invalid_csrf_spends_attempt_before_view(
     assert no_csrf.status_code == 403
     assert ADMIN_SESSION_COOKIE_NAME not in no_csrf.cookies
     assert RefreshSession.objects.count() == 0
-    # Invalid CSRF was counted by middleware before CSRF middleware rejected it.
-    # Default oversized test limiter still allows the next valid POST.
-    ok = client.post(
+    # Invalid CSRF was counted by middleware before CSRF middleware rejected it:
+    # with pair limit 1 the next otherwise-valid POST is rate-limited.
+    limited = client.post(
         "/admin/login/",
         {
             "username": "admin_csrf",
@@ -338,8 +343,10 @@ def test_admin_login_csrf_required_and_invalid_csrf_spends_attempt_before_view(
         },
         secure=True,
     )
-    assert ok.status_code == 302
-    assert ADMIN_SESSION_COOKIE_NAME in ok.cookies
+    assert limited.status_code == 429
+    assert limited["Retry-After"].isdigit()
+    assert ADMIN_SESSION_COOKIE_NAME not in limited.cookies
+    assert settings.SESSION_COOKIE_NAME == ADMIN_SESSION_COOKIE_NAME
 
 
 @pytest.mark.django_db

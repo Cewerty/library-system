@@ -69,7 +69,7 @@ def configure_staff_settings(
     settings.SESSION_COOKIE_SECURE = True
     settings.SESSION_COOKIE_SAMESITE = "Lax"
     settings.SESSION_COOKIE_AGE = ADMIN_SESSION_AGE_SECONDS
-    settings.SESSION_SAVE_EVERY_REQUEST = False
+    settings.SESSION_SAVE_EVERY_REQUEST = True
     settings.ADMIN_SESSION_AGE_SECONDS = ADMIN_SESSION_AGE_SECONDS
     settings.SESSION_COOKIE_DOMAIN = None
     return StaffHarness(limiter=harness.limiter, common_path=harness.common_path)

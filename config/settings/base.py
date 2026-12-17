@@ -63,6 +63,15 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 8 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 
+# Admin account menu: keep it to valid links; direct password change is disabled.
+UNFOLD = {
+    "ACCOUNT": {
+        "navigation": [
+            {"title": "Каталог", "link": "/catalog/"},
+        ]
+    },
+}
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 

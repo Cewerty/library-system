@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_GET
 
+from accounts.access import get_request_jwt_user
 from catalog import queries as catalog_queries
 from catalog.permissions import user_can_manage_catalog
 from catalog.queries import CatalogBookView, CategoryRef
@@ -205,14 +206,20 @@ def _base_context(
     }
 
 
+def _jwt_can_manage_catalog(request: HttpRequest) -> bool:
+    """Public catalog routes accept only JWT identity (ADR-0002/0011)."""
+
+    try:
+        return user_can_manage_catalog(get_request_jwt_user(request))
+    except DatabaseError:
+        logger.warning("Catalog permission check failed", exc_info=True)
+        return False
+
+
 @require_GET
 def catalog_list_view(request: HttpRequest) -> HttpResponse:
     autofocus = _is_htmx(request)
-    try:
-        can_view_archived = user_can_manage_catalog(request.user)
-    except DatabaseError:
-        logger.warning("Catalog permission check failed", exc_info=True)
-        can_view_archived = False
+    can_view_archived = _jwt_can_manage_catalog(request)
     categories: tuple[CategoryRef, ...] = ()
     error = False
     books: list[BookCard] = []
@@ -289,11 +296,7 @@ def catalog_list_view(request: HttpRequest) -> HttpResponse:
 
 @require_GET
 def book_detail_view(request: HttpRequest, book_id: int) -> HttpResponse:
-    try:
-        can_view_archived = user_can_manage_catalog(request.user)
-    except DatabaseError:
-        logger.warning("Catalog permission check failed", exc_info=True)
-        can_view_archived = False
+    can_view_archived = _jwt_can_manage_catalog(request)
     try:
         book_views = catalog_queries.get_books_by_ids(
             [book_id],
