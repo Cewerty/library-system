@@ -1,0 +1,289 @@
+# Production Compose for the single-VPS library deployment (ADR-0006/0010).
+#
+# Usage (always explicit files + project + env file; never rely on defaults):
+#   docker compose --env-file deploy/.env.production \
+#     -f compose.production.yaml -p <project> <command>
+#
+# Local isolated stand (only Caddy is published, on 127.0.0.1:18104/18443):
+#   docker compose --env-file deploy/.env.local-test \
+#     -f compose.production.yaml -f deploy/compose.local-test.yaml \
+#     -p library-ops-01 <command>
+#
+# Release steps are explicit one-shot services (profiles release/ops), never
+# automatic startup hooks:
+#   ... run --rm --no-deps migrate
+#   ... run --rm --no-deps collectstatic
+#
+# Named volumes are project-scoped; there are no external/shared volumes.
+name: library-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    init: true
+    entrypoint: ["caddy"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-library.example.invalid}
+      CADDY_TLS: ${CADDY_TLS:-ops@example.invalid}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/caddy:/etc/caddy:ro
+      - static_data:/srv/static:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - edge
+      - backend
+    healthcheck:
+      # Config-level liveness check; external HTTP checks cover listener health.
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging: *default-logging
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+
+  postgres:
+    image: postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - max_connections=40
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+    volumes:
+      # PostgreSQL 18 images use /var/lib/postgresql (PGDATA=/var/lib/postgresql/18/docker).
+      - postgres_data:/var/lib/postgresql
+    shm_size: 128mb
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    logging: *default-logging
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    pids_limit: 256
+
+  valkey:
+    image: valkey/valkey:9.2.2-alpine3.25@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+    restart: unless-stopped
+    # Security rate-limit counters only (ADR-0010). No off-site backup.
+    command:
+      - valkey-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - noeviction
+      - --maxclients
+      - "128"
+      - --save
+      - ""
+    volumes:
+      - valkey_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 192M
+    pids_limit: 64
+
+  app:
+    image: library-app:${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    labels:
+      org.opencontainers.image.revision: ${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
+    command:
+      [
+        "gunicorn",
+        "--config",
+        "/app/deploy/gunicorn/gunicorn.conf.py",
+        "config.wsgi:application",
+      ]
+    restart: unless-stopped
+    init: true
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    environment: &app-environment
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?set DJANGO_ALLOWED_HOSTS}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:?set DJANGO_CSRF_TRUSTED_ORIGINS}
+      DJANGO_TIME_ZONE: ${DJANGO_TIME_ZONE:-Asia/Yekaterinburg}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:?set TRUSTED_PROXY_CIDRS to the backend subnet}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_CONNECT_TIMEOUT: "3"
+      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379/0}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    expose:
+      - "8000"
+    networks:
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # /healthz is process liveness only. SECURE_SSL_REDIRECT makes plain HTTP
+      # return 301/308 inside the container; both are accepted as liveness.
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import http.client, sys; c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=2); c.request('GET', '/healthz'); r = c.getresponse(); sys.exit(0 if r.status in (200, 301, 308) else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    logging: *default-logging
+    stop_grace_period: 35s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 384M
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+
+  migrate:
+    image: library-app:${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
+    pull_policy: never
+    profiles: ["release"]
+    restart: "no"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    entrypoint: ["python", "manage.py"]
+    command: ["migrate", "--noinput"]
+    environment: *app-environment
+    networks:
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+  collectstatic:
+    image: library-app:${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
+    pull_policy: never
+    profiles: ["release"]
+    restart: "no"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    entrypoint: ["python", "manage.py"]
+    command: ["collectstatic", "--noinput"]
+    environment: *app-environment
+    volumes:
+      - static_data:/app/staticfiles
+    networks:
+      - backend
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+  manage:
+    image: library-app:${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
+    pull_policy: never
+    profiles: ["ops"]
+    restart: "no"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    entrypoint: ["python", "manage.py"]
+    command: ["check"]
+    environment: *app-environment
+    networks:
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  # Caddy only network for outbound ACME/OCSP traffic; no application services.
+  edge: {}
+  # Internal backend: no outbound internet and no published ports.
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${OPS_BACKEND_SUBNET:-172.30.0.0/24}
+
+volumes:
+  postgres_data:
+  valkey_data:
+  caddy_data:
+  caddy_config:
+  static_data:

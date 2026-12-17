@@ -1,0 +1,16 @@
+[Unit]
+Description=OPS-01 PostgreSQL backup (pg_dump + integrity + off-site)
+Documentation=file:/opt/library/deploy/runbook.md
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/library
+EnvironmentFile=/etc/library/ops.env
+ExecStart=/opt/library/deploy/scripts/backup-postgres.sh
+TimeoutStartSec=1h
+Nice=10
+StandardOutput=journal
+StandardError=journal

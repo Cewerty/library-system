@@ -1,0 +1,14 @@
+[Unit]
+Description=OPS-01 Django clearsessions (expired staff/admin sessions)
+Documentation=file:/opt/library/deploy/runbook.md
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/library
+EnvironmentFile=/etc/library/ops.env
+ExecStart=/opt/library/deploy/scripts/run-manage.sh clearsessions
+TimeoutStartSec=10min
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,12 @@
+# BLOCKED until FEAT-01 SHA provides cleanup_auth_state; see service comments.
+[Unit]
+Description=Daily OPS-01 cleanup_auth_state (pending FEAT-01)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=5m
+Persistent=true
+Unit=library-cleanup-auth-state.service
+
+[Install]
+WantedBy=timers.target
