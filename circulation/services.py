@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import date, datetime
 from uuid import UUID
@@ -20,6 +20,7 @@ from catalog.contracts import (
     LocalCatalogOperations,
 )
 from catalog.models import Book, BookCopy
+from catalog.services import LocalCatalogService
 from circulation.constants import CLUB_TZ
 from circulation.contracts import (
     CirculationConflictError,
@@ -91,17 +92,15 @@ class CirculationService:
         self,
         catalog: LocalCatalogOperations | None = None,
         *,
-        loan_transition: Callable[[BookCopy, str], None] | None = None,
         recorder: AuditRecorder | None = None,
     ) -> None:
-        self._catalog = catalog
-        self._loan_transition = loan_transition
+        self._catalog: LocalCatalogOperations = (
+            catalog if catalog is not None else LocalCatalogService()
+        )
         self._recorder = recorder if recorder is not None else DjangoAuditRecorder()
 
     @property
     def catalog(self) -> LocalCatalogOperations:
-        if self._catalog is None:
-            raise RuntimeError("FEAT-02 LocalCatalogOperations is required")
         return self._catalog
 
     def _record(
@@ -172,11 +171,14 @@ class CirculationService:
         closed = _close(loan, Loan.Status.LOST.value if lost else Loan.Status.RETURNED.value)
         if before != target:
             # FEAT-02 runs its FSM on the locked row. The loan event owns both statuses.
-            if self._loan_transition is None:
-                raise RuntimeError("FEAT-02 locked loan transition is required")
-            self._loan_transition(copy, target)
+            updated = self.catalog.apply_loan_copy_status_local(
+                actor,
+                copy.pk,
+                target_status=target,
+                correlation_id=correlation_id,
+            )
             copy.refresh_from_db(fields=["status"])
-            if copy.status != target:
+            if updated.status != target or copy.status != target:
                 raise CirculationConflictError("copy transition was not persisted")
         self._record(
             actor,
@@ -265,6 +267,19 @@ class CirculationService:
             ):
                 raise CirculationConflictError("return cannot be reversed")
             before = loan.closed_at
+            if copy.status != BookCopy.Status.OK.value:
+                updated = self.catalog.apply_loan_copy_status_local(
+                    actor,
+                    copy.pk,
+                    target_status=BookCopy.Status.OK.value,
+                    correlation_id=correlation_id,
+                )
+                copy.refresh_from_db(fields=["status"])
+                if (
+                    updated.status != BookCopy.Status.OK.value
+                    or copy.status != BookCopy.Status.OK.value
+                ):
+                    raise CirculationConflictError("copy was not restored to OK")
             loan.status = Loan.Status.ACTIVE.value
             loan.closed_at = None
             loan.save(update_fields=["status", "closed_at"])

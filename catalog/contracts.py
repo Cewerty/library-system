@@ -135,6 +135,24 @@ class LocalCatalogOperations(Protocol):
         """
         ...
 
+    def apply_loan_copy_status_local(
+        self,
+        actor: AbstractBaseUser,
+        copy_id: int,
+        *,
+        target_status: str,
+        correlation_id: UUID,
+    ) -> BookCopy:
+        """Apply copy status inside a guarded circulation transaction.
+
+        Validates the BookCopy FSM and updates the status without writing
+        AuditEvent: the guarded circulation service records the single
+        loan.returned/loan.lost event with copy_status_before/after. The
+        caller supplies the active-loan guard, locks in ADR-0007 order and
+        the outer transaction.
+        """
+        ...
+
     def set_book_archived_local(
         self,
         actor: AbstractBaseUser,

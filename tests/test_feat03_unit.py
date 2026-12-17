@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from datetime import timedelta
+from typing import cast
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -10,9 +11,32 @@ from django.utils import timezone
 
 from accounts.models import User
 from audit.recorder import DjangoAuditRecorder
+from catalog.contracts import LocalCatalogOperations
 from catalog.models import Book, BookCopy
 from circulation.models import Loan
 from circulation.services import CirculationService
+
+
+class _FakeCatalog:
+    def __init__(self, copy: BookCopy, steps: list[str], loan: Loan) -> None:
+        self.copy = copy
+        self.steps = steps
+        self.loan = loan
+
+    def apply_loan_copy_status_local(
+        self,
+        actor: object,
+        copy_id: int,
+        *,
+        target_status: str,
+        correlation_id: object,
+    ) -> BookCopy:
+        del actor, correlation_id
+        assert copy_id == self.copy.pk
+        assert self.loan.status != "ACTIVE" and self.loan.closed_at is not None
+        self.steps.append(target_status)
+        self.copy.status = target_status
+        return self.copy
 
 
 @pytest.mark.unit
@@ -24,13 +48,8 @@ def test_transition_follows_closure_and_has_one_loan_event(target: str, event: s
         pk=3, reader_id=4, copy=copy, status="ACTIVE", issued_at=timezone.now() - timedelta(days=1)
     )
     steps: list[str] = []
-
-    def transition(locked: BookCopy, status: str) -> None:
-        assert locked is copy and loan.status != "ACTIVE" and loan.closed_at is not None
-        steps.append(status)
-        locked.status = status
-
-    service = CirculationService(loan_transition=transition)
+    catalog = cast(LocalCatalogOperations, _FakeCatalog(copy, steps, loan))
+    service = CirculationService(catalog=catalog)
     correlation = uuid4()
     with (
         patch("circulation.services._operation", return_value=nullcontext()),
