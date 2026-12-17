@@ -1,0 +1,38 @@
+<li>
+  <article class="card h-full border border-slate-200 bg-white shadow-sm" aria-labelledby="catalog-book-{{ book.book_id }}-title">
+    <div class="card-body gap-3 p-5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <span class="badge border-slate-200 bg-slate-50 text-slate-700">{{ book.category_name }}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          {% if book.is_archived %}<span class="badge border-amber-300 bg-amber-50 text-amber-900">В архиве</span>{% endif %}
+          {% if book.available_count > 0 %}
+            <span class="badge avail-yes h-auto gap-1.5 whitespace-nowrap py-1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+              Доступно: {{ book.available_count }} экз.
+            </span>
+          {% else %}
+            <span class="badge avail-no h-auto gap-1.5 whitespace-nowrap py-1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+              Нет в наличии
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      <h3 id="catalog-book-{{ book.book_id }}-title" class="card-title break-anywhere text-lg leading-snug text-slate-900">{{ book.title }}</h3>
+      {% if book.author_names %}
+        <p class="m-0 break-anywhere text-sm text-slate-600">
+          {% if book.author_names|length == 1 %}Автор: {{ book.author_names.0 }}{% else %}Авторы: {{ book.author_names|join:", " }}{% endif %}
+        </p>
+      {% else %}
+        <p class="m-0 text-sm text-slate-600">Авторы не указаны</p>
+      {% endif %}
+      <p class="m-0 text-xs text-slate-500">{% if book.isbn %}ISBN {{ book.isbn }}{% else %}ISBN не указан{% endif %}</p>
+      {% if book.available_count == 0 %}
+        <p class="m-0 text-xs text-slate-600">Все экземпляры сейчас выданы или недоступны.</p>
+      {% endif %}
+      <div class="card-actions mt-1 justify-end">
+        <a href="{% url 'catalog:detail' book.book_id %}" class="btn btn-outline btn-sm min-h-10 bg-white" aria-label="Подробнее о книге «{{ book.title }}»">Подробнее о книге</a>
+      </div>
+    </div>
+  </article>
+</li>

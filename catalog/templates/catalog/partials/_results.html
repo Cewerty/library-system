@@ -1,0 +1,23 @@
+{% if catalog_error %}
+  {% include "catalog/partials/_catalog_error.html" %}
+{% elif books %}
+  <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <div>
+      <h2 id="catalog-results-title" tabindex="-1" data-form-feedback-target="status"{% if autofocus %} data-autofocus="true"{% endif %} class="m-0 text-lg font-bold text-slate-900">Найдено книг: {{ total }}</h2>
+      <p class="mt-1 mb-0 text-sm text-slate-600">Показаны {{ page_start }}–{{ page_end }} · сортировка по названию</p>
+    </div>
+    <span class="text-xs text-slate-500">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+  </div>
+  <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2">
+    {% for book in books %}
+      {% include "catalog/partials/_book_card.html" %}
+    {% endfor %}
+  </ul>
+  {% if page_obj.paginator.num_pages > 1 %}
+    {% include "catalog/partials/_pagination.html" %}
+  {% endif %}
+{% elif has_filters %}
+  {% include "catalog/partials/_empty_results.html" %}
+{% else %}
+  {% include "catalog/partials/_empty_catalog.html" %}
+{% endif %}

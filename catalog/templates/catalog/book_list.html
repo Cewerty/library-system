@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог книг · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <div id="catalog-region"
+       data-controller="form-feedback"
+       data-form-feedback-has-errors-value="false"
+       data-action="htmx:beforeRequest->form-feedback#handleBeforeRequest htmx:afterRequest->form-feedback#handleAfterRequest htmx:afterSwap->form-feedback#handleAfterSwap">
+    <div class="mb-6">
+      <h1 class="m-0 text-3xl font-bold tracking-tight text-slate-900">Каталог книг</h1>
+      <p class="mt-2 mb-0 text-slate-600">Открытые сведения о книгах доступны без входа. Доступность меняется по мере выдачи и возврата экземпляров.</p>
+    </div>
+
+    <form id="catalog-filter-form" method="get" action="{% url 'catalog:list' %}"
+          hx-get="{% url 'catalog:list' %}"
+          hx-target="#catalog-results" hx-swap="innerHTML"
+          hx-push-url="true"
+          hx-indicator="#catalog-indicator"
+          hx-disabled-elt="find button[type=submit]"
+          hx-sync="this:drop"
+          data-action="submit->form-feedback#guardSubmit"
+          class="m-0 rounded-2xl border border-slate-200 bg-slate-50 p-5"
+          aria-label="Поиск и фильтры каталога" novalidate>
+      <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-12">
+        <div class="min-w-0 sm:col-span-2 lg:col-span-4">
+          <label for="catalog-q" class="mb-1.5 block text-sm font-semibold text-slate-900">Поиск по названию или автору</label>
+          <input id="catalog-q" name="q" type="search" value="{{ q }}" class="input min-h-11 w-full bg-white" placeholder="Например: алгоритмы или Соколова" autocomplete="off">
+        </div>
+        <div class="min-w-0 lg:col-span-3">
+          <label for="catalog-category" class="mb-1.5 block text-sm font-semibold text-slate-900">Категория</label>
+          <select id="catalog-category" name="category" class="select min-h-11 w-full bg-white">
+            <option value=""{% if not raw_category %} selected{% endif %}>Все категории</option>
+            {% for category in categories %}
+              <option value="{{ category.category_id }}"{% if selected_category_id == category.category_id %} selected{% endif %}>{{ category.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="min-w-0 lg:col-span-2">
+          <label for="catalog-available" class="mb-1.5 block text-sm font-semibold text-slate-900">Наличие</label>
+          <select id="catalog-available" name="available" class="select min-h-11 w-full bg-white">
+            <option value=""{% if not available_only %} selected{% endif %}>Все книги</option>
+            <option value="1"{% if available_only %} selected{% endif %}>Только доступные</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 lg:col-span-3">
+          <button type="submit" class="btn btn-primary min-h-11 flex-1" data-form-feedback-target="submit" data-form-feedback-loading-label-value="Ищем…">Найти</button>
+          <a href="{% url 'catalog:list' %}" class="btn btn-outline min-h-11 bg-white">Сбросить</a>
+        </div>
+      </div>
+      {% if can_view_archived %}
+        <div class="mt-3 flex items-center gap-2">
+          <input id="catalog-archived" name="archived" type="checkbox" value="1" class="checkbox checkbox-sm"{% if include_archived %} checked{% endif %}>
+          <label for="catalog-archived" class="text-sm text-slate-700">Показать архивные книги</label>
+        </div>
+      {% endif %}
+      <p class="mt-3 mb-0 text-xs text-slate-600">Поиск идёт по названию книги и имени автора: частичное совпадение, регистр не важен, пробелы по краям отбрасываются. «Только доступные» оставляет книги, у которых есть хотя бы один свободный экземпляр.</p>
+    </form>
+
+    <div class="mt-3">
+      <span id="catalog-indicator" class="htmx-indicator items-center gap-2 text-sm text-slate-600" role="status">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+        Ищем…
+      </span>
+    </div>
+
+    <div id="catalog-results" class="mt-4" aria-live="polite" aria-busy="false">
+      {% include "catalog/partials/_results.html" %}
+    </div>
+  </div>
+{% endblock %}
