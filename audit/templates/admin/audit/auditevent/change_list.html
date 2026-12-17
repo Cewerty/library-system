@@ -1,0 +1,24 @@
+{% extends "admin/change_list.html" %}
+
+{% block search %}
+    <form method="get" action="." class="flex flex-wrap items-end gap-2" aria-label="Фильтры журнала аудита">
+        <div>
+            <label for="audit_filter_action" class="mb-1 block text-xs">Действие</label>
+            <input id="audit_filter_action" type="text" name="action" value="{{ request.GET.action|default:'' }}" class="input input-sm">
+        </div>
+        <div>
+            <label for="audit_filter_entity_type" class="mb-1 block text-xs">Тип объекта</label>
+            <input id="audit_filter_entity_type" type="text" name="entity_type" value="{{ request.GET.entity_type|default:'' }}" class="input input-sm">
+        </div>
+        <div>
+            <label for="audit_filter_entity_id" class="mb-1 block text-xs">ID объекта</label>
+            <input id="audit_filter_entity_id" type="text" name="entity_id" inputmode="numeric" value="{{ request.GET.entity_id|default:'' }}" class="input input-sm">
+        </div>
+        <div>
+            <label for="audit_filter_actor_id" class="mb-1 block text-xs">ID актора</label>
+            <input id="audit_filter_actor_id" type="text" name="actor_id" inputmode="numeric" value="{{ request.GET.actor_id|default:'' }}" class="input input-sm">
+        </div>
+        <button type="submit" class="btn btn-sm">Фильтровать</button>
+    </form>
+    {{ block.super }}
+{% endblock %}

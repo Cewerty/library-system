@@ -1,0 +1,38 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block form_after %}
+    {{ block.super }}
+    {% if original and staff_archive_url %}
+        <div class="mt-6 rounded-default border border-base-200 p-4 dark:border-base-800">
+            <h2 class="mb-3 text-sm font-semibold">Архив</h2>
+            {% if staff_is_archived %}
+                <form method="post" action="{{ staff_restore_url }}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline">Восстановить</button>
+                </form>
+            {% else %}
+                <form method="post" action="{{ staff_archive_url }}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline">Архивировать</button>
+                </form>
+            {% endif %}
+
+            {% if staff_status_url %}
+                <div class="mt-4">
+                    <h3 class="mb-2 text-sm font-semibold">Статус экземпляра</h3>
+                    <form method="post" action="{{ staff_status_url }}">
+                        {% csrf_token %}
+                        <label for="id_booking_status_target" class="mb-1 block text-sm">Новый статус</label>
+                        <select id="id_booking_status_target" name="target_status" class="select">
+                            {% for value, label in staff_status_choices %}
+                                <option value="{{ value }}"{% if value == staff_status_value %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-outline mt-2">Изменить статус</button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}
