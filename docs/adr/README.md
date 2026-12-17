@@ -31,5 +31,6 @@
 | [0015](0015-return-idempotency.md) | Идемпотентность возврата | Accepted | 15-12-2026 |
 | [0016](0016-runtime-and-dependency-baseline.md) | Версии стека и воспроизводимая сборка | Accepted | 15-12-2026 |
 | [0017](0017-foundation-quality-gate.md) | Строгий quality gate для агентной разработки | Accepted | 15-12-2026 |
+| [0018](0018-rbac-user-role.md) | Явная прикладная роль accounts.UserRole | Accepted | 17-12-2026 |
 
 Открытые архитектурные вопросы A-OPEN-01..06 находятся в [ARCHITECTURE.md](../ARCHITECTURE.md). Их перечисление здесь не означает принятие решения. Продуктовые решения DEC-01..07 зафиксированы в [PRD](../PRD.md).
