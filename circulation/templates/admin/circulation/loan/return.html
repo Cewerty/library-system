@@ -1,0 +1,51 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <section class="circ-card" aria-label="Сведения о займе">
+    <dl>
+      <dt>Заём</dt>
+      <dd>№{{ loan.pk }} ({{ loan.get_status_display }})</dd>
+      <dt>Читатель</dt>
+      <dd>{{ loan.reader.username }} — {{ loan.reader.last_name }} {{ loan.reader.first_name }}</dd>
+      <dt>Книга</dt>
+      <dd>{{ loan.copy.book.title }} — {{ loan.copy.inventory_number }}</dd>
+      <dt>Выдан</dt>
+      <dd>{{ loan.issued_at|date:"d.m.Y H:i" }}</dd>
+      <dt>Срок возврата</dt>
+      <dd>{{ loan.due_date|date:"d.m.Y" }}</dd>
+    </dl>
+  </section>
+  <form method="post" action="" class="circ-form" novalidate>
+    {% csrf_token %}
+    {{ form.idempotency_key }}
+    {% if form.idempotency_key.errors %}
+      <div class="circ-error" role="alert">
+        {% for error in form.idempotency_key.errors %}{{ error }}{% endfor %}
+      </div>
+    {% endif %}
+    {% if form.non_field_errors %}
+      <div class="circ-errors" role="alert">
+        <strong>Возврат не выполнен:</strong>
+        <ul class="circ-error-list">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    <fieldset>
+      <legend>{{ form.copy_status.label }}</legend>
+      {{ form.copy_status }}
+      {% if form.copy_status.errors %}
+        <span id="id_copy_status_errors" class="circ-error" role="alert">
+          {% for error in form.copy_status.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}
+        </span>
+      {% endif %}
+      <p class="circ-hint">
+        OK — экземпляр исправен и снова доступен; DAMAGED — экземпляр повреждён и недоступен
+        для новой выдачи.
+      </p>
+    </fieldset>
+    <div class="circ-actions">
+      <button type="submit" class="circ-btn">Оформить возврат</button>
+      <a class="circ-btn" href="{% url 'admin:circulation_loan_change' loan.pk %}">Назад к займу</a>
+    </div>
+  </form>
+{% endblock %}

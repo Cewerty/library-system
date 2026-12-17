@@ -1,0 +1,21 @@
+{% extends "admin/change_form.html" %}
+{% block content %}
+  {{ block.super }}
+  {% if original %}
+    <section class="circ-wrap" style="max-width: 72rem; margin: 0 auto; padding: 1.5rem;" aria-label="Действия с займом">
+      <h2>Действия с займом</h2>
+      <p>Поля займа доступны только для просмотра. Все изменения выполняются служебными действиями.</p>
+      <div class="circ-actions" style="display: flex; flex-wrap: wrap; gap: .5rem;">
+        {% if original.status == "ACTIVE" %}
+          <a class="circ-btn" style="border: 1px solid currentColor; padding: .5rem .9rem; border-radius: .25rem;" href="{% url 'admin:circulation_loan_return' original.pk %}">Оформить возврат</a>
+          <a class="circ-btn" style="border: 1px solid currentColor; padding: .5rem .9rem; border-radius: .25rem;" href="{% url 'admin:circulation_loan_lost' original.pk %}">Отметить потерю</a>
+          <a class="circ-btn" style="border: 1px solid currentColor; padding: .5rem .9rem; border-radius: .25rem;" href="{% url 'admin:circulation_loan_cancel' original.pk %}">Отменить выдачу</a>
+        {% elif original.status == "RETURNED" %}
+          <a class="circ-btn" style="border: 1px solid currentColor; padding: .5rem .9rem; border-radius: .25rem;" href="{% url 'admin:circulation_loan_reverse_return' original.pk %}">Компенсировать ошибочный возврат</a>
+        {% endif %}
+        <a class="circ-btn" style="border: 1px solid currentColor; padding: .5rem .9rem; border-radius: .25rem;" href="{% url 'admin:circulation_loan_active' %}">Активные займы</a>
+        <a class="circ-btn" style="border: 1px solid currentColor; padding: .5rem .9rem; border-radius: .25rem;" href="{% url 'admin:circulation_loan_overdue' %}">Просроченные займы</a>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

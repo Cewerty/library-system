@@ -1,0 +1,53 @@
+{% if rows %}
+  <div class="circ-table-wrap">
+    <table class="circ-table">
+      <caption>Список займов: {{ title }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">№</th>
+          <th scope="col">Читатель</th>
+          <th scope="col">Книга</th>
+          <th scope="col">Инв. номер</th>
+          <th scope="col">Выдан</th>
+          <th scope="col">Срок возврата</th>
+          <th scope="col">Статус</th>
+          <th scope="col">Просрочен</th>
+          <th scope="col">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              <a href="{% url 'admin:circulation_loan_change' row.loan.pk %}">№{{ row.loan.pk }}</a>
+            </td>
+            <td>
+              {{ row.loan.reader.username }}
+              <br>
+              <span>{{ row.loan.reader.last_name }} {{ row.loan.reader.first_name }}</span>
+            </td>
+            <td>{{ row.loan.copy.book.title }}</td>
+            <td>{{ row.loan.copy.inventory_number }}</td>
+            <td>{{ row.loan.issued_at|date:"d.m.Y H:i" }}</td>
+            <td>{{ row.loan.due_date|date:"d.m.Y" }}</td>
+            <td>{{ row.loan.get_status_display }}</td>
+            <td>{% if row.is_overdue %}Да{% else %}Нет{% endif %}</td>
+            <td>
+              {% if row.loan.status == "ACTIVE" %}
+                <a href="{% url 'admin:circulation_loan_return' row.loan.pk %}">Возврат</a> ·
+                <a href="{% url 'admin:circulation_loan_lost' row.loan.pk %}">Потеря</a> ·
+                <a href="{% url 'admin:circulation_loan_cancel' row.loan.pk %}">Отмена</a>
+              {% elif row.loan.status == "RETURNED" %}
+                <a href="{% url 'admin:circulation_loan_reverse_return' row.loan.pk %}">Компенсация возврата</a>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="circ-card" role="status">{{ empty_message }}</p>
+{% endif %}

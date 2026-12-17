@@ -1,0 +1,42 @@
+{% extends "admin/base_site.html" %}
+{% block extrahead %}
+  {{ block.super }}
+  <style>
+    .circ-wrap { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
+    .circ-nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1.25rem; }
+    .circ-nav a { text-decoration: underline; }
+    .circ-card { border: 1px solid #d1d5db; border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; }
+    .circ-table-wrap { overflow-x: auto; }
+    .circ-table { width: 100%; border-collapse: collapse; }
+    .circ-table th, .circ-table td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    .circ-form p { margin-bottom: 1rem; }
+    .circ-form label { display: block; font-weight: 600; margin-bottom: .25rem; }
+    .circ-form input[type=text], .circ-form input[type=date], .circ-form select, .circ-form textarea { width: 100%; max-width: 34rem; padding: .45rem; border: 1px solid #9ca3af; border-radius: .25rem; }
+    .circ-form ul { list-style: disc; padding-left: 1.25rem; }
+    .circ-form ul label { display: inline; font-weight: 400; }
+    .circ-form .helptext { display: block; font-size: .9rem; opacity: .85; margin-top: .25rem; }
+    .circ-error, .errorlist { color: #b91c1c; margin-top: .25rem; }
+    .circ-errors { border: 1px solid #b91c1c; border-radius: .25rem; padding: .75rem; margin-bottom: 1rem; color: #b91c1c; }
+    .circ-error-list { list-style: disc; padding-left: 1.25rem; }
+    .circ-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .circ-btn { display: inline-block; padding: .5rem .9rem; border: 1px solid #374151; border-radius: .25rem; cursor: pointer; background: transparent; color: inherit; text-decoration: none; }
+    .circ-hint { opacity: .85; margin-top: .25rem; }
+    .circ-messages { list-style: none; padding: 0; margin: 0 0 1rem; }
+    .circ-messages li { border: 1px solid currentColor; border-radius: .25rem; padding: .5rem .75rem; margin-bottom: .5rem; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .circ-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    @media (max-width: 640px) { .circ-wrap { padding: .75rem; } }
+  </style>
+{% endblock %}
+{% block content %}
+  <div class="circ-wrap">
+    <nav class="circ-nav" aria-label="Раздел выдачи и возврата">
+      <a href="{% url 'admin:circulation_loan_issue' %}">Выдача займа</a>
+      <a href="{% url 'admin:circulation_loan_reader_lookup' %}">Поиск читателя</a>
+      <a href="{% url 'admin:circulation_loan_active' %}">Активные займы</a>
+      <a href="{% url 'admin:circulation_loan_overdue' %}">Просроченные займы</a>
+      <a href="{% url 'admin:circulation_loan_changelist' %}">Все займы</a>
+    </nav>
+    <h1>{% block circ_title %}{{ title }}{% endblock %}</h1>
+    {% block circ_content %}{% endblock %}
+  </div>
+{% endblock %}
