@@ -1,0 +1,8 @@
+<div class="rounded-xl border border-red-300 bg-red-50 p-5 text-sm text-red-950" role="alert">
+  <h2 id="catalog-results-title" tabindex="-1" data-form-feedback-target="status"{% if autofocus %} data-autofocus="true"{% endif %} class="m-0 text-lg font-bold text-slate-900">Не удалось загрузить каталог</h2>
+  <p class="mt-1 mb-3">Временная ошибка при получении данных. Повторите запрос вручную — автоматического повтора нет.</p>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'catalog:list' %}{{ retry_url }}" hx-get="{% url 'catalog:list' %}{{ retry_url }}" hx-target="#catalog-results" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#catalog-indicator" class="btn btn-primary btn-sm min-h-10">Повторить</a>
+    <a href="{% url 'catalog:list' %}" class="btn btn-outline btn-sm min-h-10 bg-white">В каталог</a>
+  </div>
+</div>
