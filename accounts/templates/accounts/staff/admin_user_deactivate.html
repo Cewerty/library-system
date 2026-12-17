@@ -1,0 +1,59 @@
+{% extends "admin/base_site.html" %}
+{% load i18n unfold %}
+
+{% block title %}{{ title }} | {{ site_title|default:"Учебная библиотека" }}{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-2xl space-y-5">
+    <header>
+      <h1 class="mt-1 text-2xl font-bold">{{ title }}</h1>
+      <p class="mt-2 text-sm text-base-600 dark:text-base-400">
+        Пользователь <strong>{{ target.username }}</strong>
+        ({{ target.last_name }} {{ target.first_name }}), роль: {{ target_role_label }}.
+        Статус: {% if target.is_active %}активен{% else %}деактивирован{% endif %}.
+      </p>
+    </header>
+
+    {% if form_error %}
+      <div role="alert" class="rounded-default border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+        {{ form_error }}
+      </div>
+    {% endif %}
+
+    {% if active_loan_count %}
+      <section class="rounded-default border border-amber-300 bg-amber-50 p-5" role="alert" aria-labelledby="active-loans-warning">
+        <h2 id="active-loans-warning" class="mt-0 text-lg font-bold text-amber-950">
+          Внимание: у читателя есть активные займы ({{ active_loan_count }})
+        </h2>
+        <p class="text-amber-950">
+          Деактивация прекратит доступ пользователя и новые выдачи. Займы не будут закрыты автоматически,
+          их сроки не изменятся. Библиотекарь сможет оформить возврат или потерю существующих займов.
+        </p>
+        <ul class="mt-3 space-y-1 text-sm text-amber-950">
+          {% for loan in active_loans %}
+            <li>
+              «{{ loan.book_title }}» — срок возврата {{ loan.due_date|date:"d.m.Y" }}
+              {% if loan.is_overdue %}<strong>(просрочен)</strong>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% else %}
+      <section class="rounded-default border border-base-200 bg-white p-5 dark:border-base-800 dark:bg-base-900">
+        <p class="m-0">Активных займов у пользователя нет.</p>
+      </section>
+    {% endif %}
+
+    <form method="post" action="{% url 'admin:accounts_user_deactivate' target.pk %}" class="space-y-4">
+      {% csrf_token %}
+      <label class="flex items-start gap-2">
+        <input type="checkbox" name="confirm" value="yes" required class="checkbox checkbox-warning mt-1">
+        <span>Подтверждаю деактивацию. Все ранее выданные сессии пользователя перестанут действовать.</span>
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-warning min-h-10">Подтвердить деактивацию</button>
+        <a href="{% url 'admin:accounts_user_change' target.pk %}" class="btn btn-outline min-h-10">Отмена</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

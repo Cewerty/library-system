@@ -1,0 +1,44 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls unfold %}
+
+{% block form_after %}
+  {{ block.super }}
+  {% if original and not add %}
+    <section class="mt-6 rounded-default border border-base-200 bg-white p-5 dark:border-base-800 dark:bg-base-900" aria-labelledby="account-actions-title">
+      <h2 id="account-actions-title" class="mt-0 text-xl font-bold">Управление аккаунтом</h2>
+      <p class="text-sm text-base-600 dark:text-base-400">
+        Прямое редактирование роли, <code>is_staff</code>, групп, прав и пароля в обход сервисов отключено.
+        Изменения выполняются только через общие сервисы с аудитом.
+      </p>
+
+      {% if account_can_manage_roles %}
+        <form method="post" action="{% url 'admin:accounts_user_assign_role' original.pk %}" class="mt-4 flex flex-wrap items-end gap-3">
+          {% csrf_token %}
+          <div class="flex flex-col gap-1">
+            <label for="id_account_role" class="font-semibold">Прикладная роль</label>
+            <select name="role" id="id_account_role" class="select select-bordered min-h-10">
+              {% for value, label in account_role_choices %}
+                <option value="{{ value }}"{% if value == account_current_role %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary min-h-10">Назначить роль</button>
+        </form>
+      {% endif %}
+
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        {% if account_can_manage_lifecycle %}
+          {% if original.is_active %}
+            <a href="{% url 'admin:accounts_user_deactivate' original.pk %}" class="btn btn-warning min-h-10">Деактивировать</a>
+          {% else %}
+            <form method="post" action="{% url 'admin:accounts_user_reactivate' original.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary min-h-10">Реактивировать</button>
+            </form>
+          {% endif %}
+        {% endif %}
+        <a href="{% url 'admin:accounts_user_recovery_code' %}?username={{ original.username|urlencode }}" class="btn btn-outline min-h-10">Выдать код восстановления</a>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
