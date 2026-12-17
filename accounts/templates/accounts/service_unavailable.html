@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Сервис временно недоступен · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8" role="alert" aria-labelledby="service-unavailable-title">
+    <h1 id="service-unavailable-title" class="mt-1 text-2xl font-bold text-slate-900">Сервис временно недоступен</h1>
+    <p class="mt-2 text-slate-600">Сервис временно недоступен. Попробуйте ещё раз.</p>
+    <div class="mt-5 flex flex-wrap gap-2">
+      <a href="/catalog/" class="btn btn-primary min-h-10">В каталог</a>
+    </div>
+  </section>
+{% endblock %}

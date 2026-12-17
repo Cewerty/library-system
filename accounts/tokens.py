@@ -201,6 +201,8 @@ class JwtTokenService:
             locked = User.objects.select_for_update().filter(pk=user.pk).first()
             if locked is None or not locked.is_active:
                 raise InactiveUserError("user is inactive or does not exist")
+            if locked.auth_version != user.auth_version:
+                raise InactiveUserError("user authentication state changed during login")
             absolute_expires_at = now + self._config.absolute_ttl
             refresh_expires_at = min(now + self._config.refresh_ttl, absolute_expires_at)
             session = RefreshSession.objects.create(

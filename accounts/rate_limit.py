@@ -25,6 +25,8 @@ class RateLimitConfig:
     login_username_window_seconds: int = 15 * 60
     registration_ip_limit: int = 3
     registration_ip_window_seconds: int = 60 * 60
+    recovery_ip_limit: int = 5
+    recovery_ip_window_seconds: int = 15 * 60
     redis_timeout_seconds: float = 2.0
     max_connections: int = 32
 
@@ -38,6 +40,8 @@ class RateLimitConfig:
             self.login_username_window_seconds,
             self.registration_ip_limit,
             self.registration_ip_window_seconds,
+            self.recovery_ip_limit,
+            self.recovery_ip_window_seconds,
             self.max_connections,
         )
         if any(value < 1 for value in positive_ints):
@@ -56,6 +60,8 @@ class RateLimiter(Protocol):
     def hit_login(self, *, ip: str, username: str) -> RateLimitDecision: ...
 
     def hit_registration(self, *, ip: str) -> RateLimitDecision: ...
+
+    def hit_recovery(self, *, ip: str) -> RateLimitDecision: ...
 
 
 _LUA_CHECK_AND_INCREMENT = """
@@ -190,6 +196,14 @@ class ValkeyRateLimiter:
             [self._config.registration_ip_window_seconds],
         )
 
+    def hit_recovery(self, *, ip: str) -> RateLimitDecision:
+        client_ip = _require_ip(ip)
+        return self._run(
+            [f"rate:recovery:ip:{client_ip}"],
+            [self._config.recovery_ip_limit],
+            [self._config.recovery_ip_window_seconds],
+        )
+
 
 class FakeRateLimiter:
     """Deterministic in-memory RateLimiter for unit tests only."""
@@ -259,4 +273,12 @@ class FakeRateLimiter:
             [f"rate:registration:ip:{client_ip}"],
             [self._config.registration_ip_limit],
             [self._config.registration_ip_window_seconds],
+        )
+
+    def hit_recovery(self, *, ip: str) -> RateLimitDecision:
+        client_ip = _require_ip(ip)
+        return self._run(
+            [f"rate:recovery:ip:{client_ip}"],
+            [self._config.recovery_ip_limit],
+            [self._config.recovery_ip_window_seconds],
         )
