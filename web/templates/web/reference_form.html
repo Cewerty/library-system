@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}UI-эталон: форма и HTMX · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-4xl space-y-6">
+    <header>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">FND-04 · UI smoke / reference</p>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Эталонная форма и HTMX-контракт</h1>
+      <p class="mt-2 max-w-3xl text-sm text-slate-600">Минимальная страница для проверки общих шаблонов, crispy-tailwind, Vite manifest, CSRF, Stimulus-контроллера <code>form-feedback</code> и HTMX partials. Данные демонстрационные; форма ничего не сохраняет в БД и не заменяет пользовательские срезы FEAT-01/02/03.</p>
+    </header>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="reference-form-title">
+      <h2 id="reference-form-title" class="m-0 text-xl font-bold text-slate-900">Эталонная форма crispy-tailwind</h2>
+      <p class="mt-1 mb-4 text-xs text-slate-600">Демо-проверки: username <code>demo_reader</code> — ошибка «занято»; <code>server_error</code> — общая ошибка формы; пароль короче 15 символов или из списка распространённых — ошибка; несовпадение подтверждения — ошибка; остальные данные — успех. Пароли после ошибки не возвращаются.</p>
+      {% include "web/partials/_reference_form.html" %}
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="reference-panel-title">
+      <h2 id="reference-panel-title" class="m-0 text-xl font-bold text-slate-900">HTMX-панель: hx-get, hx-push-url, loading и ошибка с повтором</h2>
+      <p class="mt-1 mb-4 text-xs text-slate-600">Запросы <code>q=error</code> возвращают partial ошибки с кнопкой «Повторить» без автоповтора; <code>q=empty</code> — пустое состояние; обычный GET по URL панели остаётся fallback.</p>
+      {% include "web/partials/_reference_panel_form.html" %}
+      <div class="mt-4" aria-live="polite">
+        {% include "web/partials/_reference_panel.html" %}
+      </div>
+    </section>
+
+    <section id="ui-long-fixture" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6" aria-labelledby="ui-long-title">
+      <h2 id="ui-long-title" class="m-0 text-xl font-bold text-slate-900">Проверка длинных данных и адаптивности</h2>
+      <p class="break-anywhere mt-2 text-slate-700">Практикум по проектированию отказоустойчивых распределённых систем и обработке больших наборов данных для студенческих проектов</p>
+      <p class="break-anywhere mt-1 text-sm text-slate-600">Сверхдлинноесловобезпробеловдляпроверкипереносаиотсутствиягоризонтальнойпрокруткинаузкихэкранахисувеличениеммасштаба</p>
+      <p class="mt-3 mb-0 text-xs text-slate-500">Длинные строки должны переноситься и не создавать горизонтальную прокрутку на 390 / 768 / 1280 px и при 200% zoom.</p>
+    </section>
+
+    <p class="text-sm"><a href="{% url 'web:ui_reference_recovery' %}" class="link font-semibold text-blue-800">Эталон формы восстановления: 8-значный код + новый пароль с подтверждением</a></p>
+  </div>
+{% endblock %}

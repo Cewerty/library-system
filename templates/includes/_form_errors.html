@@ -1,0 +1,22 @@
+{% if form.errors %}
+  <div id="{{ summary_id|default:'form-errors' }}" data-form-feedback-target="summary" role="alert" tabindex="-1" data-feedback-message="Форма не отправлена: проверьте ошибки в полях." class="alert items-start border border-red-300 bg-red-50 text-sm text-red-900">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+    <div>
+      <p class="m-0 font-semibold">Форма не отправлена: проверьте ошибки в полях.</p>
+      {% if form.non_field_errors %}
+        <ul class="errorlist mt-1 mb-0 list-disc pl-5 text-sm font-medium text-red-900">
+          {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% if form.errors %}
+        <ul class="mt-1 mb-0 list-disc pl-5">
+          {% for field in form %}
+            {% for error in field.errors %}
+              <li><a href="#{{ field.id_for_label }}" class="link font-medium text-red-900">{{ field.label }}: {{ error }}</a></li>
+            {% endfor %}
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}

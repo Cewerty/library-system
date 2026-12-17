@@ -45,16 +45,20 @@ migrate:
 build-frontend:
     {{npm}} run build
 
+# Build production assets and run Playwright Chromium UI smoke tests.
+playwright: build-frontend
+    {{npm}} run test:e2e
+
 # Fast local gate that does not need PostgreSQL/Valkey.
 check: lint typecheck typecheck-js django-check migrations-check build-frontend
 
 # Full test suite (integration tests require real PostgreSQL/Valkey).
 test:
-    uv run pytest --cov=accounts --cov=catalog --cov=circulation --cov=audit --cov=config --cov-branch --cov-report=term-missing
+    uv run pytest --cov=accounts --cov=catalog --cov=circulation --cov=audit --cov=config --cov=web --cov-branch --cov-report=term-missing
 
 # Unit tests only, for machines without Compose runtime.
 test-unit:
-    uv run pytest -m unit --cov=config --cov-branch --cov-report=term-missing
+    uv run pytest -m unit --cov=config --cov=web --cov-branch --cov-report=term-missing
 
 # Start isolated PostgreSQL 18 and Valkey 9.2 for this Compose project.
 compose-up:

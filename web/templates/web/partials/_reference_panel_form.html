@@ -1,0 +1,17 @@
+<form id="reference-panel-form" method="get" action="{% url 'web:ui_reference_panel' %}"
+      hx-get="{% url 'web:ui_reference_panel' %}"
+      hx-target="#reference-panel-region" hx-swap="outerHTML"
+      hx-push-url="true"
+      hx-indicator="#reference-panel-indicator"
+      hx-disabled-elt="find button[type=submit]"
+      class="m-0 flex flex-wrap items-end gap-2" aria-label="Демо-поиск HTMX-панели">
+  <div class="min-w-0 flex-1">
+    <label for="reference-panel-q" class="mb-1 block text-sm font-semibold text-slate-900">Демо-запрос к HTMX-панели</label>
+    <input id="reference-panel-q" name="q" type="search" value="{{ panel_q }}" class="input min-h-11 w-full bg-white" placeholder="Например: алгоритмы, empty или error" autocomplete="off">
+  </div>
+  <button type="submit" class="btn btn-primary min-h-11">Показать</button>
+  <span id="reference-panel-indicator" class="htmx-indicator items-center gap-2 text-sm text-slate-600" role="status">
+    <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+    Загружаем…
+  </span>
+</form>

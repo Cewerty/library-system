@@ -50,6 +50,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 "config/settings/*.py" = ["F403", "F405"]
 "*/migrations/*.py" = ["E501", "I001", "RUF012"]
 "*/models.py" = ["RUF001", "RUF012"]
+"web/*.py" = ["RUF001"]
+"tests/test_fnd04_ui.py" = ["RUF001"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -57,7 +59,7 @@ quote-style = "double"
 [tool.pyright]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
-include = ["accounts", "catalog", "circulation", "audit", "config", "tests", "manage.py"]
+include = ["accounts", "catalog", "circulation", "audit", "config", "web", "tests", "manage.py"]
 exclude = ["**/migrations", "static/dist", "staticfiles", ".venv", "node_modules"]
 venvPath = "."
 venv = ".venv"
@@ -74,7 +76,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["accounts", "catalog", "circulation", "audit", "config"]
+source = ["accounts", "catalog", "circulation", "audit", "config", "web"]
 
 [tool.coverage.report]
 fail_under = 80

@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "catalog",
     "circulation",
     "audit",
+    "web",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

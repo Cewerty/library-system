@@ -3,3 +3,98 @@
 @plugin "daisyui" {
   themes: light --default, dark --prefersdark;
 }
+
+@source "../../templates/**/*.html";
+@source "../../accounts/templates/**/*.html";
+@source "../../catalog/templates/**/*.html";
+@source "../../circulation/templates/**/*.html";
+@source "../../audit/templates/**/*.html";
+@source "../../web/templates/**/*.html";
+@source "../../.venv/lib/python3.14/site-packages/crispy_tailwind/templates/**/*.html";
+@source "../../.venv/Lib/site-packages/crispy_tailwind/templates/**/*.html";
+@source not "../../design/**";
+@source not "../../docs/**";
+
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.18);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .field-invalid {
+    border-color: #b91c1c !important;
+    box-shadow: inset 0 0 0 1px #b91c1c !important;
+    background-color: #ffffff !important;
+  }
+
+  .break-anywhere {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .htmx-indicator {
+    display: none;
+  }
+
+  .htmx-request .htmx-indicator,
+  .htmx-request.htmx-indicator {
+    display: inline-flex;
+  }
+
+  .avail-yes {
+    background-color: #dcfce7;
+    color: #14532d;
+    border: 1px solid #15803d;
+  }
+
+  .avail-no {
+    background-color: #fee2e2;
+    color: #7f1d1d;
+    border: 1px solid #b91c1c;
+  }
+
+  .status-active-badge {
+    background-color: #ccfbf1;
+    color: #134e4a;
+    border: 1px solid #0f766e;
+  }
+
+  .status-overdue-badge {
+    background-color: #fee2e2;
+    color: #7f1d1d;
+    border: 1px solid #b91c1c;
+  }
+
+  .status-returned-badge {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #94a3b8;
+  }
+
+  .loan-overdue {
+    border-color: #b91c1c !important;
+    border-left: 6px solid #b91c1c !important;
+    background-color: #fff7f7 !important;
+  }
+
+  .loan-active {
+    border-left: 6px solid #0f766e !important;
+  }
+
+  .loan-history {
+    border-left: 6px solid #cbd5e1 !important;
+  }
+}
