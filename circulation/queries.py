@@ -1,14 +1,21 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
 
-from django.db.models import Count, Exists, OuterRef
+from django.contrib.auth.base_user import AbstractBaseUser
+from django.db.models import Count, Exists, OuterRef, QuerySet
+from django.db.models.functions import Lower
 from django.utils import timezone
 
+from accounts.models import User
+from accounts.normalization import normalize_username
 from catalog.models import BookCopy
 from circulation.constants import CLUB_TZ
-from circulation.contracts import OwnLoanView
+from circulation.contracts import CirculationNotFoundError, OwnLoanView
 from circulation.models import Loan
+from circulation.permissions import require_operator
 
 
 def available_counts(book_ids: Sequence[int]) -> Mapping[int, int]:
@@ -79,3 +86,41 @@ def own_loans(reader_id: int) -> Sequence[OwnLoanView]:
             )
         )
     return views
+
+
+def default_due_date() -> date:
+    return timezone.now().astimezone(CLUB_TZ).date() + timedelta(days=14)
+
+
+def active_loans(actor: AbstractBaseUser) -> QuerySet[Loan]:
+    require_operator(actor)
+    return Loan.objects.filter(status=Loan.Status.ACTIVE).order_by("due_date", "id")
+
+
+def overdue_loans(actor: AbstractBaseUser) -> QuerySet[Loan]:
+    return active_loans(actor).filter(due_date__lt=timezone.now().astimezone(CLUB_TZ).date())
+
+
+@dataclass(frozen=True, slots=True)
+class ReaderDetails:
+    reader_id: int
+    first_name: str
+    last_name: str
+    patronymic: str
+    faculty: str
+    group: str
+
+
+def reader_by_username(actor: AbstractBaseUser, username: str) -> ReaderDetails:
+    require_operator(actor)
+    user = (
+        User.objects.alias(key=Lower("username"))
+        .only("first_name", "last_name", "patronymic", "faculty", "group")
+        .filter(key=normalize_username(username))
+        .first()
+    )
+    if user is None:
+        raise CirculationNotFoundError("unknown reader")
+    return ReaderDetails(
+        user.pk, user.first_name, user.last_name, user.patronymic, user.faculty, user.group
+    )
