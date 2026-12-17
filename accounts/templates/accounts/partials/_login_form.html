@@ -1,8 +1,8 @@
 {% load crispy_forms_tags %}
 <div id="login-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
   <p id="login-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
-  <form method="post" action="{% url 'accounts:login' %}"
-        hx-post="{% url 'accounts:login' %}"
+  <form method="post" action="{% url 'web:accounts:login' %}"
+        hx-post="{% url 'web:accounts:login' %}"
         hx-target="#login-form-region" hx-swap="outerHTML"
         hx-indicator="#login-form-indicator"
         hx-disabled-elt="find button[type=submit]"

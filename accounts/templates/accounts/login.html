@@ -13,8 +13,8 @@
       <div class="mt-4">
         {% include "accounts/partials/_login_form.html" %}
       </div>
-      <p class="mt-4 mb-0 text-sm text-slate-600">Нет аккаунта? <a href="{% url 'accounts:register' %}" class="link font-semibold text-blue-800">Зарегистрироваться</a></p>
-      <p class="mt-1 mb-0 text-sm text-slate-600">Забыли пароль? <a href="{% url 'accounts:recovery' %}" class="link font-semibold text-blue-800">Восстановление доступа</a></p>
+      <p class="mt-4 mb-0 text-sm text-slate-600">Нет аккаунта? <a href="{% url 'web:accounts:register' %}" class="link font-semibold text-blue-800">Зарегистрироваться</a></p>
+      <p class="mt-1 mb-0 text-sm text-slate-600">Забыли пароль? <a href="{% url 'web:accounts:recovery' %}" class="link font-semibold text-blue-800">Восстановление доступа</a></p>
     </section>
   </div>
 {% endblock %}

@@ -5,10 +5,11 @@
     <p class="mt-1 mb-3">Данные кабинета временно недоступны. Попробуйте повторить запрос или вернитесь в каталог.</p>
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn btn-primary btn-sm min-h-10"
-              hx-get="{% url 'account:loans' %}"
+              hx-get="{% url 'web:account:loans' %}"
               hx-target="#account-content" hx-swap="outerHTML"
+              hx-push-url="false"
               hx-indicator="#account-indicator" hx-disabled-elt="this">Повторить</button>
-      <a href="{% url 'account:loans' %}" class="btn btn-outline btn-sm min-h-10 bg-white">Повторить без JavaScript</a>
+      <a href="{% url 'web:account:loans' %}" class="btn btn-outline btn-sm min-h-10 bg-white">Повторить без JavaScript</a>
       <a href="/catalog/" class="btn btn-ghost btn-sm min-h-10">В каталог</a>
     </div>
   </div>

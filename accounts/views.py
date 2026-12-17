@@ -27,6 +27,7 @@ from accounts.cookies import (
     set_auth_cookies,
 )
 from accounts.errors import (
+    InactiveUserError,
     InvalidRecoveryCodeError,
     InvalidTokenError,
     PasswordPolicyError,
@@ -34,6 +35,7 @@ from accounts.errors import (
     UsernameTakenError,
 )
 from accounts.forms import LoginForm, RecoveryForm, RegistrationForm
+from accounts.middleware import AUTH_ATTEMPT_CONSUMED_ATTR
 from accounts.runtime import get_identity_adapter, get_token_service
 from accounts.services import redeem_recovery_code, register_user
 
@@ -67,6 +69,14 @@ def _htmx_redirect(url: str) -> HttpResponse:
     return _no_store(response)
 
 
+def _attempt_marker_ok(request: HttpRequest, kind: str) -> bool:
+    return getattr(request, AUTH_ATTEMPT_CONSUMED_ATTR, None) == kind
+
+
+def _service_unavailable(request: HttpRequest) -> HttpResponse:
+    return _no_store(render(request, "accounts/service_unavailable.html", status=503))
+
+
 def _safe_next(request: HttpRequest, candidate: str | None) -> str | None:
     if not candidate:
         return None
@@ -82,6 +92,8 @@ def _safe_next(request: HttpRequest, candidate: str | None) -> str | None:
 @require_http_methods(["GET", "POST"])
 def register_view(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
+        if not _attempt_marker_ok(request, "registration"):
+            return _service_unavailable(request)
         form = RegistrationForm(request.POST)
         if form.is_valid():
             cleaned = form.cleaned_data
@@ -124,6 +136,8 @@ def login_view(request: HttpRequest) -> HttpResponse:
     raw_next = request.POST.get("next") if request.method == "POST" else request.GET.get("next")
     next_url = _safe_next(request, raw_next)
     if request.method == "POST":
+        if not _attempt_marker_ok(request, "login"):
+            return _service_unavailable(request)
         form = LoginForm(request.POST)
         if form.is_valid():
             username = str(form.cleaned_data["username"])
@@ -132,12 +146,16 @@ def login_view(request: HttpRequest) -> HttpResponse:
             if user is None:
                 form.add_error(None, GENERIC_LOGIN_FAILED)
             else:
-                pair = get_token_service().issue_session(user)
-                target = next_url or landing_url_for_user(user)
-                rotate_token(request)
-                response = _htmx_redirect(target) if _is_htmx(request) else redirect(target)
-                set_auth_cookies(response, pair)
-                return _no_store(response)
+                try:
+                    pair = get_token_service().issue_session(user)
+                except InactiveUserError, InvalidTokenError:
+                    form.add_error(None, GENERIC_LOGIN_FAILED)
+                else:
+                    target = next_url or landing_url_for_user(user)
+                    rotate_token(request)
+                    response = _htmx_redirect(target) if _is_htmx(request) else redirect(target)
+                    set_auth_cookies(response, pair)
+                    return _no_store(response)
     else:
         form = LoginForm(initial={"next": next_url or ""})
     context: dict[str, Any] = {"form": form, "next": next_url or ""}
@@ -180,6 +198,8 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 def recovery_view(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
+        if not _attempt_marker_ok(request, "recovery"):
+            return _service_unavailable(request)
         form = RecoveryForm(request.POST)
         if form.is_valid():
             cleaned = form.cleaned_data

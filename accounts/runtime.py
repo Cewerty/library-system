@@ -67,6 +67,16 @@ def rate_limit_config_from_settings() -> RateLimitConfig:
                 defaults.registration_ip_window_seconds,
             )
         ),
+        recovery_ip_limit=int(
+            getattr(settings, "ACCOUNTS_RECOVERY_IP_LIMIT", defaults.recovery_ip_limit)
+        ),
+        recovery_ip_window_seconds=int(
+            getattr(
+                settings,
+                "ACCOUNTS_RECOVERY_IP_WINDOW_SECONDS",
+                defaults.recovery_ip_window_seconds,
+            )
+        ),
         redis_timeout_seconds=float(
             getattr(settings, "ACCOUNTS_REDIS_TIMEOUT_SECONDS", defaults.redis_timeout_seconds)
         ),

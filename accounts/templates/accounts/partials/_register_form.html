@@ -1,8 +1,8 @@
 {% load crispy_forms_tags %}
 <div id="register-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
   <p id="register-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
-  <form method="post" action="{% url 'accounts:register' %}"
-        hx-post="{% url 'accounts:register' %}"
+  <form method="post" action="{% url 'web:accounts:register' %}"
+        hx-post="{% url 'web:accounts:register' %}"
         hx-target="#register-form-region" hx-swap="outerHTML"
         hx-indicator="#register-form-indicator"
         hx-disabled-elt="find button[type=submit]"

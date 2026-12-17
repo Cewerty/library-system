@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -32,6 +32,15 @@ from audit.recorder import DjangoAuditRecorder
 
 RECOVERY_CODE_TTL = timedelta(minutes=15)
 _CODE_RE = re.compile(r"^[0-9]{8}$")
+_RECOVERY_CODE_ISSUANCE_LOCK_ID = 0x5245434F5601
+
+
+def _lock_recovery_code_issuance() -> None:
+    """Serialize recovery-code generation to prevent cross-user active collisions."""
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_RECOVERY_CODE_ISSUANCE_LOCK_ID])
+
 
 _READ_WRITE = ("view", "add", "change")
 _ROLE_PERMISSION_MAP: dict[str, dict[tuple[str, str], tuple[str, ...]]] = {
@@ -342,7 +351,6 @@ def issue_recovery_code(
     """Issue an in-person 8-digit code; only its hash is stored (ADR-0012/0019)."""
 
     audit = recorder or _default_recorder()
-    moment = now or timezone.now()
     corr = correlation_id or uuid4()
     with transaction.atomic():
         current_actor = _require_actor(
@@ -356,6 +364,8 @@ def issue_recovery_code(
         target_roles = _roles_for_user(int(target.pk))
         if actor_role == UserRole.Role.LIBRARIAN and target_roles != [UserRole.Role.READER]:
             raise AccessDeniedError("Librarian may issue codes only to readers.")
+        _lock_recovery_code_issuance()
+        moment = now if now is not None else timezone.now()
         RecoveryCode.objects.filter(
             user=target,
             consumed_at__isnull=True,
@@ -368,10 +378,13 @@ def issue_recovery_code(
             candidate = f"{secrets.randbelow(10**8):08d}"
             candidate_hash = _recovery_code_hash(candidate)
             collision = RecoveryCode.objects.filter(
-                code_hash=candidate_hash,
-                consumed_at__isnull=True,
-                invalidated_at__isnull=True,
-                expires_at__gt=moment,
+                Q(user=target, code_hash=candidate_hash)
+                | Q(
+                    code_hash=candidate_hash,
+                    consumed_at__isnull=True,
+                    invalidated_at__isnull=True,
+                    expires_at__gt=moment,
+                )
             ).exists()
             if not collision:
                 code = candidate
@@ -421,7 +434,7 @@ def redeem_recovery_code(
     if _CODE_RE.fullmatch(code) is None:
         raise InvalidRecoveryCodeError("Malformed recovery code.")
     audit = recorder or _default_recorder()
-    moment = now or timezone.now()
+    initial_moment = now if now is not None else timezone.now()
     corr = correlation_id or uuid4()
     code_hash = _recovery_code_hash(code)
 
@@ -431,7 +444,7 @@ def redeem_recovery_code(
                 code_hash=code_hash,
                 consumed_at__isnull=True,
                 invalidated_at__isnull=True,
-                expires_at__gt=moment,
+                expires_at__gt=initial_moment,
             ).values_list("pk", "user_id")[:2]
         )
         if len(candidates) != 1:
@@ -447,11 +460,11 @@ def redeem_recovery_code(
                 user_id=candidate_user_id,
                 consumed_at__isnull=True,
                 invalidated_at__isnull=True,
-                expires_at__gt=moment,
             )
             .first()
         )
-        if recovery is None:
+        effective_moment = now if now is not None else timezone.now()
+        if recovery is None or recovery.expires_at <= effective_moment:
             raise InvalidRecoveryCodeError("Recovery code is invalid or expired.")
 
         try:
@@ -459,14 +472,14 @@ def redeem_recovery_code(
         except ValidationError as exc:
             raise PasswordPolicyError(list(exc.messages)) from exc
 
-        recovery.consumed_at = moment
+        recovery.consumed_at = effective_moment
         recovery.save(update_fields=["consumed_at"])
         user.set_password(new_password)
         user.auth_version += 1
         user.save(update_fields=["password", "auth_version"])
         _revoke_all_sessions(
             int(user.pk),
-            moment,
+            effective_moment,
             RefreshSession.RevokedReason.RECOVERY,
         )
         audit.record(

@@ -25,6 +25,11 @@ def _is_htmx(request: HttpRequest) -> bool:
     return bool(getattr(request, "htmx", False))
 
 
+def _no_store(response: HttpResponse) -> HttpResponse:
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 def _partition_loans(
     loans: list[OwnLoanView],
 ) -> tuple[list[OwnLoanView], list[OwnLoanView], list[OwnLoanView]]:
@@ -68,7 +73,7 @@ def account_dashboard_view(request: HttpRequest) -> HttpResponse:
     context = _load_account_context(request)
     response = render(request, "web/account/dashboard.html", context)
     patch_vary_headers(response, ["HX-Request"])
-    return response
+    return _no_store(response)
 
 
 @require_GET
@@ -78,4 +83,4 @@ def account_loans_view(request: HttpRequest) -> HttpResponse:
     template_name = "web/account/_loans.html" if _is_htmx(request) else "web/account/dashboard.html"
     response = render(request, template_name, context)
     patch_vary_headers(response, ["HX-Request"])
-    return response
+    return _no_store(response)

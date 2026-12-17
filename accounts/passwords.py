@@ -6,6 +6,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.password_validation import (
+    CommonPasswordValidator,
     get_password_validators,
     validate_password,
 )
@@ -86,11 +87,13 @@ class PasswordLengthValidator:
         return LENGTH_MESSAGE
 
 
-class LocalCommonPasswordValidator:
-    """Django validator backed by the versioned local common-password list."""
+class LocalCommonPasswordValidator(CommonPasswordValidator):
+    """Django CommonPasswordValidator backed by the versioned local list."""
 
     def __init__(self, path: str | Path | None = None) -> None:
+        # Fail-closed validation and loading happen in validate()/__call__.
         self._path = Path(path) if path is not None else None
+        self.passwords: set[str] = set()
 
     def _resolved_path(self) -> Path:
         return self._path if self._path is not None else configured_common_passwords_path()

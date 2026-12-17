@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 import pytest
+from django.contrib.auth.password_validation import CommonPasswordValidator
 from django.core.exceptions import ValidationError
 
 from accounts.passwords import (
@@ -15,16 +17,19 @@ from accounts.passwords import (
 
 pytestmark = pytest.mark.unit
 
+EXPECTED_LIST_SHA256 = "9b6c2d6913d862af5af2a1a2160f42eccd7f35423af249802ad01da620b2eef8"
+
 
 def test_versioned_default_common_password_list_is_complete_and_used() -> None:
     path = default_common_passwords_path()
+    canonical = path.read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8")
+    assert hashlib.sha256(canonical).hexdigest() == EXPECTED_LIST_SHA256
     values = load_common_passwords(str(path))
-    assert len(values) >= MIN_COMMON_PASSWORDS
-    assert len(values) == 10898
+    assert len(values) == MIN_COMMON_PASSWORDS == 3000
     assert all(15 <= len(value) <= 128 for value in values)
-    assert len(set(values)) == len(values)
 
     validator = LocalCommonPasswordValidator()
+    assert isinstance(validator, CommonPasswordValidator)
     with pytest.raises(ValidationError):
         validator("123456789987654321")
     validator("уникальный надёжный пароль 2026")

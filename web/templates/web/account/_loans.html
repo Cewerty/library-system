@@ -1,12 +1,13 @@
-<div id="account-content" class="mt-4" aria-live="polite">
+<div id="account-content" class="mt-4" aria-live="polite" hx-history="false">
   {% if loans_error %}
     {% include "web/account/_loans_error.html" %}
   {% else %}
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="m-0 text-sm text-slate-600">Активных: <strong>{{ active_count }}</strong> · Просрочено: <strong>{{ overdue_count }}</strong> · История: <strong>{{ history_count }}</strong></p>
       <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white"
-              hx-get="{% url 'account:loans' %}"
+              hx-get="{% url 'web:account:loans' %}"
               hx-target="#account-content" hx-swap="outerHTML"
+              hx-push-url="false"
               hx-indicator="#account-indicator" hx-disabled-elt="this">Обновить данные</button>
     </div>
     <span id="account-indicator" class="htmx-indicator mt-1 inline-flex items-center gap-2 text-sm text-slate-600" role="status">

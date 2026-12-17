@@ -1,8 +1,8 @@
 {% load crispy_forms_tags %}
 <div id="recovery-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
   <p id="recovery-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
-  <form method="post" action="{% url 'accounts:recovery' %}"
-        hx-post="{% url 'accounts:recovery' %}"
+  <form method="post" action="{% url 'web:accounts:recovery' %}"
+        hx-post="{% url 'web:accounts:recovery' %}"
         hx-target="#recovery-form-region" hx-swap="outerHTML"
         hx-indicator="#recovery-form-indicator"
         hx-disabled-elt="find button[type=submit]"

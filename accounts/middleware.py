@@ -14,7 +14,9 @@ from accounts.runtime import get_rate_limiter
 
 LOGIN_PATHS = frozenset({"/auth/login/", "/admin/login/"})
 REGISTRATION_PATHS = frozenset({"/auth/register/"})
+RECOVERY_PATHS = frozenset({"/auth/recovery/"})
 EMPTY_USERNAME_BUCKET = "\x00"
+AUTH_ATTEMPT_CONSUMED_ATTR = "auth_attempt_consumed"
 
 
 def _parse_ip(value: str) -> str | None:
@@ -106,6 +108,8 @@ class AuthAttemptRateLimitMiddleware:
                 return self._handle_attempt(request, kind="login")
             if path in REGISTRATION_PATHS:
                 return self._handle_attempt(request, kind="registration")
+            if path in RECOVERY_PATHS:
+                return self._handle_attempt(request, kind="recovery")
         return self._get_response(request)
 
     def _handle_attempt(self, request: HttpRequest, *, kind: str) -> HttpResponse:
@@ -118,6 +122,8 @@ class AuthAttemptRateLimitMiddleware:
                 username_raw = str(request.POST.get("username", ""))
                 bucket_username = username_raw if username_raw.strip() else EMPTY_USERNAME_BUCKET
                 decision = limiter.hit_login(ip=ip, username=bucket_username)
+            elif kind == "recovery":
+                decision = limiter.hit_recovery(ip=ip)
             else:
                 decision = limiter.hit_registration(ip=ip)
         except RateLimiterUnavailable:
@@ -126,12 +132,14 @@ class AuthAttemptRateLimitMiddleware:
         if limited is not None:
             return limited
         request_any = cast(Any, request)
-        request_any.auth_attempt_consumed = kind
+        setattr(request_any, AUTH_ATTEMPT_CONSUMED_ATTR, kind)
         return self._get_response(request)
 
 
 __all__ = [
+    "AUTH_ATTEMPT_CONSUMED_ATTR",
     "LOGIN_PATHS",
+    "RECOVERY_PATHS",
     "REGISTRATION_PATHS",
     "AuthAttemptRateLimitMiddleware",
     "get_trusted_client_ip",

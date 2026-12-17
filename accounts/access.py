@@ -46,7 +46,7 @@ def has_role(user: User, *allowed_roles: str) -> bool:
 
 def login_url() -> str:
     try:
-        return reverse("accounts:login")
+        return reverse("web:accounts:login")
     except NoReverseMatch:
         return "/auth/login/"
 
