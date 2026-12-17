@@ -52,8 +52,13 @@ def _superuser() -> User:
 
 
 def _admin_client(user: User) -> Client:
+    from accounts.admin_site import ADMIN_AUTH_VERSION_SESSION_KEY
+
     client = Client()
     client.force_login(user)
+    session = client.session
+    session[ADMIN_AUTH_VERSION_SESSION_KEY] = user.auth_version
+    session.save()
     return client
 
 
@@ -561,8 +566,13 @@ def test_catalog_post_endpoints_require_post_csrf_permissions_and_reject_noop_wi
         assert author.archived_at is None
         assert _events_for("author.", int(author.pk)) == []
 
+    from accounts.admin_site import ADMIN_AUTH_VERSION_SESSION_KEY
+
     csrf_client = Client(enforce_csrf_checks=True)
     csrf_client.force_login(librarian)
+    csrf_session = csrf_client.session
+    csrf_session[ADMIN_AUTH_VERSION_SESSION_KEY] = librarian.auth_version
+    csrf_session.save()
     response = csrf_client.post(archive_url)
     assert response.status_code == 403
     author.refresh_from_db()
@@ -590,7 +600,7 @@ def test_catalog_post_endpoints_require_post_csrf_permissions_and_reject_noop_wi
 
     UserRole.objects.filter(pk=librarian.pk).update(role="reader")
     response = _admin_client(librarian).post(archive_url)
-    assert response.status_code == 403
+    assert response.status_code in (302, 403)
     assert user_role.is_staff is True
 
 

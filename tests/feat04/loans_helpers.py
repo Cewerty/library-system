@@ -76,8 +76,13 @@ def staff_client(user: User, *, enforce_csrf: bool = False) -> Client:
 
 
 def login_client(user: User, *, enforce_csrf: bool = False) -> Client:
+    from accounts.admin_site import ADMIN_AUTH_VERSION_SESSION_KEY
+
     client = staff_client(user, enforce_csrf=enforce_csrf)
     client.force_login(user)
+    session = client.session
+    session[ADMIN_AUTH_VERSION_SESSION_KEY] = user.auth_version
+    session.save()
     return client
 
 

@@ -42,8 +42,13 @@ def _superuser() -> User:
 
 
 def _client_for(user: User) -> Client:
+    from accounts.admin_site import ADMIN_AUTH_VERSION_SESSION_KEY
+
     client = Client()
     client.force_login(user)
+    session = client.session
+    session[ADMIN_AUTH_VERSION_SESSION_KEY] = user.auth_version
+    session.save()
     return client
 
 

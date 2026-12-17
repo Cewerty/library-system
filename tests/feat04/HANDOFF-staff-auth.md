@@ -46,9 +46,11 @@ INSTALLED_APPS = [
     # ... остальные приложения без изменений
 ]
 
+
 # config/admin_config.py (если используется обёртка config):
 class ProtectedAdminConfig(AdminConfig):
     default_site = "accounts.admin_site.ProtectedAdminSite"
+
 
 SESSION_COOKIE_NAME = "__Secure-library_admin_session"
 SESSION_COOKIE_PATH = "/admin/"

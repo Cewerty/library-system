@@ -308,7 +308,11 @@ class CirculationService:
             require_operator(actor)
             if book.archived_at:
                 raise CirculationConflictError("book is archived")
-            _require_free(copy)
+            # ACTIVE guard applies to archiving and to a real archived->active
+            # restore; repeated restore of an already active copy is a no-op
+            # and must succeed even while that copy is on loan (AC-CAT-08).
+            if archived or copy.archived_at is not None:
+                _require_free(copy)
             self.catalog.set_book_copy_archived_local(
                 actor, copy_id, archived=archived, correlation_id=correlation_id
             )

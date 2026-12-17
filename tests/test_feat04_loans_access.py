@@ -81,13 +81,17 @@ def test_anonymous_and_reader_denied_all_staff_endpoints_and_direct_urls() -> No
             assert response.status_code in (302, 403), (path, response.status_code)
 
     # A staff user whose current UserRole is reader is denied even if stale
-    # Django permissions were manually attached (defense-in-depth).
+    # Django permissions were manually attached (defense-in-depth). The
+    # protected AdminSite rejects the inconsistent role before any view runs
+    # and redirects to the Admin login contour.
     for path in _staff_paths(int(loan.pk)):
         response = staff_reader_client.get(path, secure=True)
-        assert response.status_code == 403, path
+        assert response.status_code == 302, path
+        assert "/admin/login/" in response["Location"], path
     for path in _admin_paths(int(loan.pk)):
         response = staff_reader_client.get(path, secure=True)
-        assert response.status_code == 403, path
+        assert response.status_code == 302, path
+        assert "/admin/login/" in response["Location"], path
     for path in (
         "/admin/circulation/loan/issue/",
         "/admin/circulation/loan/return/" + str(loan.pk) + "/",
@@ -99,7 +103,8 @@ def test_anonymous_and_reader_denied_all_staff_endpoints_and_direct_urls() -> No
         "/admin/circulation/loan/add/",
     ):
         response = staff_reader_client.post(path, {"reason": "x"}, secure=True)
-        assert response.status_code == 403, path
+        assert response.status_code == 302, path
+        assert "/admin/login/" in response["Location"], path
 
     # No denied request mutated subject state or created audit events.
     loan.refresh_from_db()
@@ -127,10 +132,15 @@ def test_permissions_and_current_role_rechecked_on_each_request() -> None:
     assert client.get("/admin/circulation/loan/active/", secure=True).status_code == 200
 
     # Downgrading UserRole denies access on the next request even if stale
-    # permissions remain in memory/DB.
+    # permissions remain in memory/DB; the protected site invalidates the
+    # admin session and redirects to the Admin login contour.
     UserRole.objects.filter(user=librarian).update(role=UserRole.Role.READER)
-    assert client.get("/admin/circulation/loan/active/", secure=True).status_code == 403
-    assert client.get("/admin/circulation/loan/issue/", secure=True).status_code == 403
+    active_response = client.get("/admin/circulation/loan/active/", secure=True)
+    assert active_response.status_code == 302
+    assert "/admin/login/" in active_response["Location"]
+    issue_response = client.get("/admin/circulation/loan/issue/", secure=True)
+    assert issue_response.status_code == 302
+    assert "/admin/login/" in issue_response["Location"]
     response = client.post(
         "/admin/circulation/loan/issue/",
         {
@@ -140,7 +150,8 @@ def test_permissions_and_current_role_rechecked_on_each_request() -> None:
         },
         secure=True,
     )
-    assert response.status_code == 403
+    assert response.status_code == 302
+    assert "/admin/login/" in response["Location"]
     assert Loan.objects.count() == 0
 
 
