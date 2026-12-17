@@ -10,8 +10,10 @@ from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 from django.conf import settings
+from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from accounts.errors import (
@@ -30,6 +32,32 @@ from audit.recorder import DjangoAuditRecorder
 
 RECOVERY_CODE_TTL = timedelta(minutes=15)
 _CODE_RE = re.compile(r"^[0-9]{8}$")
+
+_READ_WRITE = ("view", "add", "change")
+_ROLE_PERMISSION_MAP: dict[str, dict[tuple[str, str], tuple[str, ...]]] = {
+    UserRole.Role.READER.value: {},
+    UserRole.Role.LIBRARIAN.value: {
+        ("catalog", "author"): _READ_WRITE,
+        ("catalog", "category"): _READ_WRITE,
+        ("catalog", "book"): _READ_WRITE,
+        ("catalog", "bookcopy"): _READ_WRITE,
+        ("circulation", "loan"): _READ_WRITE,
+        ("audit", "auditevent"): ("view",),
+    },
+    UserRole.Role.ADMIN.value: {
+        ("accounts", "user"): ("view", "change"),
+        ("accounts", "userrole"): _READ_WRITE,
+        ("accounts", "refreshsession"): ("view",),
+        ("accounts", "recoverycode"): ("view",),
+        ("catalog", "author"): _READ_WRITE,
+        ("catalog", "category"): _READ_WRITE,
+        ("catalog", "book"): _READ_WRITE,
+        ("catalog", "bookcopy"): _READ_WRITE,
+        ("circulation", "loan"): _READ_WRITE,
+        ("circulation", "returnidempotencyrecord"): ("view",),
+        ("audit", "auditevent"): ("view",),
+    },
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,6 +192,36 @@ def _roles_for_user(user_id: int) -> list[str]:
     return [str(row.role)]
 
 
+def _role_permissions(role: str) -> list[Permission]:
+    mapping = _ROLE_PERMISSION_MAP.get(role, {})
+    if not mapping:
+        return []
+    filters = Q(pk__in=[])
+    for (app_label, model), actions in mapping.items():
+        filters |= Q(
+            content_type__app_label=app_label,
+            content_type__model=model,
+            codename__in=[f"{action}_{model}" for action in actions],
+        )
+    return list(Permission.objects.filter(filters))
+
+
+def _sync_role_infrastructure(user: User, role: str) -> None:
+    """Synchronize Django staff flags, groups and permissions from UserRole.
+
+    UserRole remains the single application-role source (ADR-0018). These
+    Django fields are infrastructure authorization for /admin/ and must never
+    drift through manual edits; role changes overwrite them atomically.
+    """
+
+    is_staff = role in {UserRole.Role.LIBRARIAN.value, UserRole.Role.ADMIN.value}
+    if user.is_staff != is_staff:
+        user.is_staff = is_staff
+        user.save(update_fields=["is_staff"])
+    user.groups.clear()
+    user.user_permissions.set(_role_permissions(role))
+
+
 class DjangoUserAccessService:
     """Application service for roles, deactivation and reactivation (ADR-0013/0018)."""
 
@@ -189,10 +247,12 @@ class DjangoUserAccessService:
             target = _lock_target_user(target_user_id)
             before = _roles_for_user(int(target.pk))
             if before == [role]:
-                row = UserRole.objects.filter(pk=target.pk).first()
-                if row is not None:
-                    return row
+                existing = UserRole.objects.filter(pk=target.pk).first()
+                if existing is not None:
+                    _sync_role_infrastructure(target, role)
+                    return existing
             row, _ = UserRole.objects.update_or_create(user=target, defaults={"role": role})
+            _sync_role_infrastructure(target, role)
             recorder.record(
                 actor=actor,
                 action="user.roles_changed",

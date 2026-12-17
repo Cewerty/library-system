@@ -2,7 +2,8 @@
 
 - Task ID: FEAT-01 (Accounts/Auth + кабинет читателя)
 - Ветка: `task/feat-01`
-- База: `0c483f8ba82d4610ecf5bb834688e4522ea31841` (integration/mvp с FND-03/FND-04)
+- База: `0c483f8ba82d4610ecf5bb834688e4522ea31841` (integration/mvp с FND-03/FND-04);
+  17.12.2026 ветка обновлена merge `integration/mvp` `7c17e5d` (FEAT-02/03 и решения QA-01 Q1–Q5).
 - Head: коммит, содержащий этот файл (`git -C E:/library-worktrees/feat-01 log -1 --format=%H`)
 - Дата: 17.12.2026
 - Окружение: Windows, Python 3.14.5 (uv), Node 24, just 1.46; Docker CLI отсутствует; локальный
@@ -13,11 +14,13 @@
 
 - `accounts/`: `errors.py` (дополнены ошибки), новые `access.py`, `cookies.py`, `forms.py`,
   `middleware.py`, `passwords.py`, `runtime.py`, `services.py`, `urls.py`, `views.py`,
-  `management/commands/cleanup_auth_state.py`, `data/README.md`, `templates/accounts/**`
+  `management/commands/cleanup_auth_state.py`, `data/README.md`, `data/common-passwords-v1.txt`,
+  `templates/accounts/**`
 - `web/account_urls.py`, `web/account_views.py`, `web/templates/web/account/**`
 - `tests/test_feat01_*.py`, `tests/feat01/**` (включая локальный тестовый URLConf)
 - Защищённые файлы (`config/**`, `web/urls.py`, общие шаблоны/assets, manifests/lockfiles,
-  justfile, compose, CI, канонические docs) не изменялись. Миграций нет.
+  justfile, compose, CI, канонические docs) не изменялись; merge принёс изменения integration/mvp.
+  Миграций нет.
 
 ## Фактические команды и результаты
 
@@ -41,10 +44,10 @@ Valkey недоступен. Интеграция и эти проверки о�
 
 | Критерий | Проверка (файл/тест) | Статус |
 |---|---|---|
-| AC-AUTH-01 регистрация, reader, без прав, Argon2id, дубликаты/регистр, поля, подтверждение, Unicode/пробелы, 14/15/128/129 | `tests/test_feat01_passwords.py`, `tests/test_feat01_auth_flows.py::test_registration_*`, `test_login_success...` | Проверено на PG для длины/дубликатов/ролей/хеша/аудита. Парольный список >=3000 из утверждённого источника **не добавлен** (ждёт владельца); без него валидатор fail-closed |
-| AC-AUTH-02 login, cookies, 429/Retry-After, все scopes, порядок до CSRF/Argon2id, 429/503 без побочных эффектов, Valkey multi-process/timeout/restart/AOF | `tests/test_feat01_middleware.py`, `tests/test_feat01_auth_flows.py`, `tests/test_feat01_cookies.py` | Проверено: fake limiter + middleware перед CSRF, invalid CSRF расходует попытку, 429 c `Retry-After`, 503 без вызова view, cookies flags/path/TTL. **Открыто:** реальный Valkey/2 процесса/restart/AOF/noeviction; подключение middleware в settings (патч Foundation ниже) |
+| AC-AUTH-01 регистрация, reader, без прав, Argon2id, дубликаты/регистр, поля, подтверждение, Unicode/пробелы, 14/15/128/129 | `tests/test_feat01_passwords.py`, `tests/test_feat01_password_data.py`, `tests/test_feat01_auth_flows.py::test_registration_*`, `test_login_success...` | Проверено на PG для длины/дубликатов/ролей/хеша/аудита. Локальный список добавлен: 10898 значений из OWASP/SecLists xato top-1M, commit `2c7167351fd21706c6ea1cace7aef56d2b09361e`, MIT; валидатор fail-closed. Подключение `AUTH_PASSWORD_VALIDATORS` в settings — патч Foundation |
+| AC-AUTH-02 login, cookies, 429/Retry-After, все scopes, порядок до CSRF/Argon2id, 429/503 без побочных эффектов, Valkey multi-process/timeout/restart/AOF | `tests/test_feat01_middleware.py`, `tests/test_feat01_trusted_proxy.py`, `tests/test_feat01_auth_flows.py`, `tests/test_feat01_cookies.py` | Проверено: fake limiter + middleware перед CSRF, invalid CSRF расходует попытку, 429 c `Retry-After`, 503 без вызова view (включая нетрастового peer при настроенном Caddy), cookies flags/path/TTL. **Открыто:** реальный Valkey/2 процесса/restart/AOF/noeviction; подключение middleware в settings (патч Foundation ниже) |
 | AC-AUTH-03 refresh-ротация, replay-отзыв, TTL 5/30/8, cookies, logout с истёкшим access, независимый вход, CSRF refresh | `tests/test_feat01_auth_flows.py::test_refresh_*`, `test_logout_*`, `tests/test_fnd03_accounts_ports.py` (FND-03) | Проверено на PG (endpoint + сервис FND-03). Access JWT при ротации в ту же секунду может совпадать побайтно (HS256/iat/exp), refresh и generation меняются |
-| AC-AUTH-04 RBAC, актуальные права/деактивация со следующего запроса, JWT/Admin contours, CSRF login/register/refresh/logout, ротация CSRF после login | `tests/test_feat01_recovery_access.py::test_jwt_role_checks_*`, `tests/test_feat01_auth_flows.py` | Проверено: 403/200 по актуальной роли из БД, JWT не открывает `/admin/`, Django session не открывает `/account/`, CSRF обязателен для login/register/refresh/logout, после login CSRF-cookie меняется. Флаги CSRF-cookie `__Host-library_csrf` задаются settings-патчем Foundation (в тестах — override) |
+| AC-AUTH-04 RBAC, актуальные права/деактивация со следующего запроса, JWT/Admin contours, CSRF login/register/refresh/logout, ротация CSRF после login | `tests/test_feat01_recovery_access.py::test_jwt_role_checks_*`, `tests/test_feat01_role_sync.py`, `tests/test_feat01_auth_flows.py` | Проверено: 403/200 по актуальной роли из БД, Q3-синхронизация `is_staff`/`groups`/`user_permissions` из `UserRole` в `DjangoUserAccessService.assign_role`, защита от ручного дрейфа, JWT не открывает `/admin/`, Django session не открывает `/account/`, CSRF обязателен для login/register/refresh/logout, после login CSRF-cookie меняется. Флаги CSRF-cookie `__Host-library_csrf` задаются settings-патчем Foundation (в тестах — override) |
 | AC-AUTH-05 User constraints/trim/уникальность | FND-03 `tests/test_fnd03_accounts_schema.py` | Проверено (FND-03), не менялось |
 | AC-AUTH-06 recovery: выдача librarian→reader/admin→any, 8 цифр с нулями, 15 мин, хеш, перевыпуск, однократность, параллельное погашение, политика до погашения, отзыв access/refresh, audit rollback | `tests/test_feat01_recovery_access.py::test_*recovery*` | Проверено на PG, включая реальный параллельный тест (`transaction=True`) и rollback при сбое аудита. Инвалидация staff sessions — условие FEAT-04 (см. ниже) |
 | AC-AUTH-07 деактивация: аудит, займы сохранены, отзыв сессий, гонка с refresh, rollback, повторная активация не восстанавливает сессии | `tests/test_feat01_recovery_access.py::test_access_service_*`, `test_concurrent_refresh_and_deactivation_*` | Проверено на PG. Предупреждение UI о активных займах и блокировка новой выдачи — FEAT-04/FEAT-03 (совместная проверка открыта) |
@@ -119,17 +122,17 @@ AUTH_PASSWORD_VALIDATORS = [
 `CSRF_COOKIE_SECURE=True` dev по plain HTTP может не сохранять CSRF-cookie в браузере — нужен
 HTTPS/secure localhost или отдельное согласование dev-режима (ADR требует Secure).
 
-## Парольный список (готовый вариант для владельца)
+## Парольный список (v1)
 
 - Файл: `accounts/data/common-passwords-v1.txt` (или `settings.ACCOUNTS_COMMON_PASSWORDS_FILE`),
-  UTF-8, одно значение на строку, >=3000 уникальных значений длины 15–128, сравнение lowercase.
+  UTF-8, одно значение на строку, 10898 уникальных значений длины 15–128, сравнение lowercase.
 - Валидатор: `accounts.passwords.LocalCommonPasswordValidator`, настройка в
   `AUTH_PASSWORD_VALIDATORS` выше; при отсутствии/недостаточном размере/дубликатах/значении вне
   15–128 — `ImproperlyConfigured` (fail-closed).
-- Предлагаемый источник: OWASP/SecLists (`Passwords/Common-Credentials/xato-net-10-million-passwords-10000.txt`
-  или top-1000000), зафиксированный по commit/tag и лицензии; правила обновления и версионирования —
-  `accounts/data/README.md`. Файл не создан и фиктивные данные для порога не использовались.
-  До решения владельца регистрация/recovery с этим валидатором закрыты (fail-closed).
+- Источник: OWASP/SecLists `Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt`,
+  commit `2c7167351fd21706c6ea1cace7aef56d2b09361e`, лицензия MIT; правила обновления и
+  версионирования — `accounts/data/README.md`. Фиктивные данные для порога не использовались.
+  Подключение в `AUTH_PASSWORD_VALIDATORS` остаётся патчем Foundation.
 
 ## Передача FEAT-04 / FEAT-03 / OPS-01
 
@@ -155,12 +158,38 @@ HTTPS/secure localhost или отдельное согласование dev-р
   `RefreshSession.absolute_expires_at < now - 24h` и `RecoveryCode.expires_at < now - 24h`.
   SHA: см. Head коммита этого handoff.
 
+## Догоняющий пакет 17.12.2026 (DeepSeek Flash)
+
+- Ветка обновлена merge `integration/mvp` (`7c17e5d`): подтянуты FEAT-02/03 и решения QA-01
+  Q1–Q5; изменений в чужих доменах и общих контрактах не вносилось.
+- Q2 (`user.registered` actor = созданный User) подтверждён существующим тестом.
+- Q3: `DjangoUserAccessService.assign_role` теперь синхронизирует `is_staff`, очищает `groups`
+  и назначает разрешённые Django permissions из `UserRole` в той же транзакции; повторный
+  вызов с той же ролью исправляет ручной дрейф без ложного `user.roles_changed`; проверка
+  прикладной роли по `UserRole` сохранена (defense-in-depth).
+- `get_trusted_client_ip` при настроенных `ACCOUNTS_TRUSTED_PROXY_IPS` отклоняет нетрастовый
+  peer (503 до view) вместо доверия его socket-адресу.
+- Добавлен локальный список паролей v1 и тесты его полноты/подключения через настройки.
+- Q5 (отключение прямой смены пароля в Django Admin) остаётся зоной FEAT-04; в FEAT-01
+  единственные пути установки пароля — регистрация и recovery.
+- Фактические проверки после правок на локальной PostgreSQL 18.1 (C locale, 127.0.0.1:55432):
+  - `pytest tests/test_feat01_*.py tests/test_fnd03_accounts_ports.py
+    tests/test_fnd03_accounts_schema.py tests/test_fnd03_rate_limiter.py -q --tb=short
+    -k "not real_valkey"` → **73 passed, 1 deselected** (реальный Valkey недоступен).
+  - `just lint` → успешно; `just typecheck` → 0 errors; `just django-check` → 15 W045
+    (существующие RawSQL CHECK); `just migrations-check` → No changes detected.
+  - Полный `pytest -k "not real_valkey"` → 211 passed, 2 deselected; 2 падения
+    `test_feat02_catalog_views.py` из-за C-locale локального PostgreSQL (кириллический
+    `icontains`), не связаны с FEAT-01; в CI с обычной локалью проверяются отдельно.
+
 ## Незакрытые критерии / следующий шаг
 
-1. Владелец: утвердить источник/версию/лицензию списка паролей и добавить файл (>=3000).
-2. Foundation: применить settings/env/middleware/CSRF/JWT/validators патч; после этого повторить
+1. Foundation: применить settings/env/middleware/CSRF/JWT/validators патч; после этого повторить
    тесты на штатном `config.settings.*` и проверить флаги `__Host-library_csrf`.
-3. Интегратор: применить патч `web/urls.py`, прогнать `just test` и Playwright на общем стенде.
-4. VM/Compose: `just compose-up`, чистая PostgreSQL 18.7, `docker compose ... just test`,
+2. Интегратор: применить патч `web/urls.py` (с учётом текущего `web.catalog_urls`), прогнать
+   `just test` и Playwright на общем стенде.
+3. VM/Compose: `just compose-up`, чистая PostgreSQL 18.7, `docker compose ... just test`,
    реальный Valkey (2 процесса, timeout, restart/AOF/noeviction), 429/503 fail-closed.
-5. FEAT-04/FEAT-03/совместные проверки и независимый reviewer/QA; пакет остаётся открытым.
+4. FEAT-04: staff session, инвалидация Admin sessions при recovery/deactivation, отключение
+   ручной правки `is_staff`/`groups`/`user_permissions` и прямой смены пароля в Admin (Q5).
+5. FEAT-03/совместные проверки и независимый reviewer/QA; пакет остаётся открытым.

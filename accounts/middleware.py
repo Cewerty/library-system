@@ -60,9 +60,9 @@ def get_trusted_client_ip(request: HttpRequest) -> str | None:
     if not trusted:
         return remote
     if remote not in trusted:
-        # A direct non-proxy peer cannot spoof the client IP via XFF; use its
-        # own socket address and ignore untrusted forwarded headers.
-        return remote
+        # Production trusts client addresses only from the configured Caddy
+        # peer. Any other peer cannot establish a trustworthy client IP.
+        return None
     forwarded = str(request.META.get("HTTP_X_FORWARDED_FOR", ""))
     if not forwarded.strip() or "," in forwarded:
         return None
