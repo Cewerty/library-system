@@ -99,7 +99,11 @@ class GuardedCirculationOperations(Protocol):
         - same actor+key with another loan_id/copy_status raises
           ReturnIdempotencyConflictError;
         - a new key for an already RETURNED/closed loan is rejected by the
-          service; rollback removes the key record with the effect/audit.
+          service; rollback removes the key record with the effect/audit;
+        - lock order (ADR-0007): the FEAT-03 service wraps the operation in
+          one ``transaction.atomic()`` and locks User читателя -> Book ->
+          BookCopy BEFORE calling the idempotency helper; the helper then
+          locks the existing Loan last. ``apply`` must not take those locks.
         """
         ...
 

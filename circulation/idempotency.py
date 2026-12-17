@@ -77,12 +77,18 @@ def execute_idempotent_return(
 ) -> ReturnResult:
     """Execute a return effect once per (actor_id, key) (ADR-0015 contract).
 
-    The callback ``apply`` performs the actual Loan/BookCopy mutation and
-    AuditEvent inside the current transaction and returns the original
-    closed_at. This helper owns:
-    - serialization on the existing Loan row (User -> Book -> BookCopy ->
-      Loan order is completed by the full FEAT-03 service before/inside apply;
-      this helper at least locks the Loan for idempotency);
+    Locking contract (ADR-0007): this helper locks the existing Loan row via
+    ``select_for_update()`` inside its transaction. Therefore the full FEAT-03
+    guarded return service MUST, in the same outer ``transaction.atomic()``,
+    lock in order ``User читателя -> Book -> BookCopy`` BEFORE calling this
+    helper; the helper then takes the existing Loan last, preserving
+    ``User -> Book -> BookCopy -> Loan``. The ``apply`` callback must not
+    acquire any of those row locks and must not open a separate transaction;
+    it only performs the Loan/BookCopy mutation and AuditEvent on the
+    already-locked/prepared objects and returns the original ``closed_at``.
+
+    This helper owns:
+    - serialization on the existing Loan row after the caller's earlier locks;
     - replay of saved (actor_id, key) with same typed parameters, including
       after the Loan/BookCopy were compensated, without calling apply;
     - conflict for reused key with different parameters;
