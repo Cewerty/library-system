@@ -17,7 +17,7 @@ from uuid import uuid4
 import pytest
 import structlog
 from django.contrib.sessions.models import Session
-from django.db import OperationalError, connections
+from django.db import OperationalError, connections, transaction
 from django.test import Client
 from redis import Redis
 
@@ -26,6 +26,7 @@ from accounts.models import RefreshSession, User, UserRole
 from accounts.rate_limit import RateLimitConfig, ValkeyRateLimiter
 from accounts.services import DjangoUserAccessService, register_user
 from audit.models import AuditEvent
+from audit.recorder import DjangoAuditRecorder
 from config import logging as config_logging
 from tests.qa.accounts.helpers import (
     QA_REGISTRATION_PASSWORD,
@@ -153,6 +154,7 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
     settings: Any,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    django_capture_on_commit_callbacks: Any,
 ) -> None:
     configure_http_auth(settings, monkeypatch)
     config_logging.configure_logging("INFO")
@@ -171,22 +173,23 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
     try:
         client = secure_client()
         csrf = fetch_csrf(client, "/auth/register/")
-        register = client.post(
-            "/auth/register/",
-            {
-                **registration_data(
-                    username=username,
-                    password=password,
-                    confirm_password=password,
-                ),
-                "csrfmiddlewaretoken": csrf,
-            },
-            secure=True,
-            REMOTE_ADDR=ip,
-            HTTP_X_CORRELATION_ID=correlation_id,
-            HTTP_AUTHORIZATION=f"Bearer {secret_jwt}",
-            HTTP_COOKIE=f"__Host-library_access={secret_jwt}; custom=cookie-marker",
-        )
+        with django_capture_on_commit_callbacks(execute=True):
+            register = client.post(
+                "/auth/register/",
+                {
+                    **registration_data(
+                        username=username,
+                        password=password,
+                        confirm_password=password,
+                    ),
+                    "csrfmiddlewaretoken": csrf,
+                },
+                secure=True,
+                REMOTE_ADDR=ip,
+                HTTP_X_CORRELATION_ID=correlation_id,
+                HTTP_AUTHORIZATION=f"Bearer {secret_jwt}",
+                HTTP_COOKIE=f"__Host-library_access={secret_jwt}; custom=cookie-marker",
+            )
         assert register.status_code == 302
         assert register["X-Correlation-ID"] == correlation_id
         event = AuditEvent.objects.get(action="user.registered", entity_id__isnull=False)
@@ -194,18 +197,19 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
 
         # Login performs a second mutation-free request that issues JWT cookies.
         login_token = fetch_csrf(client, "/auth/login/")
-        login = client.post(
-            "/auth/login/",
-            {
-                "username": username,
-                "password": password,
-                "csrfmiddlewaretoken": login_token,
-            },
-            secure=True,
-            REMOTE_ADDR=ip,
-            HTTP_X_CORRELATION_ID=correlation_id,
-            HTTP_AUTHORIZATION=f"Bearer {secret_jwt}",
-        )
+        with django_capture_on_commit_callbacks(execute=True):
+            login = client.post(
+                "/auth/login/",
+                {
+                    "username": username,
+                    "password": password,
+                    "csrfmiddlewaretoken": login_token,
+                },
+                secure=True,
+                REMOTE_ADDR=ip,
+                HTTP_X_CORRELATION_ID=correlation_id,
+                HTTP_AUTHORIZATION=f"Bearer {secret_jwt}",
+            )
         assert login.status_code == 302
         assert ACCESS_COOKIE_NAME in login.cookies
         assert REFRESH_COOKIE_NAME in login.cookies
@@ -281,6 +285,32 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
         )
         client_del.close()
         raw.close()
+
+
+@pytest.mark.django_db
+def test_audit_operational_log_is_not_emitted_for_rolled_back_transaction(
+    settings: Any,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    del settings
+    config_logging.configure_logging("INFO")
+    capsys.readouterr()
+    correlation_id = uuid4()
+    recorder = DjangoAuditRecorder()
+    with pytest.raises(RuntimeError, match="force rollback"), transaction.atomic():
+        recorder.record(
+            actor=None,
+            action="user.registered",
+            entity_type="user",
+            entity_id=999_999,
+            correlation_id=correlation_id,
+            payload={},
+        )
+        raise RuntimeError("force rollback")
+    captured = capsys.readouterr()
+    records = _json_log_records(captured.out)
+    assert not any(record.get("event") == "audit.event" for record in records)
+    assert not AuditEvent.objects.filter(correlation_id=correlation_id).exists()
 
 
 @pytest.mark.django_db

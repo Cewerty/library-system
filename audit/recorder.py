@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import suppress
 from datetime import datetime
 from uuid import UUID
 
 import structlog
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.db import transaction
 from django.utils import timezone
 
 from audit.contracts import validate_audit_payload
@@ -44,15 +46,22 @@ class DjangoAuditRecorder:
             if isinstance(raw_actor_id, int) and not isinstance(raw_actor_id, bool)
             else None
         )
+
         # Operational log only: identifiers and action, never the audit payload.
-        _audit_logger.info(
-            "audit.event",
-            action=action,
-            entity_type=entity_type,
-            entity_id=entity_id,
-            actor_id=actor_id,
-            correlation_id=str(correlation_id),
-        )
+        # Emit success only after the surrounding transaction commits so a
+        # rolled-back mutation does not leave a false audit.event in stdout.
+        def _log_committed_event() -> None:
+            with suppress(Exception):
+                _audit_logger.info(
+                    "audit.event",
+                    action=action,
+                    entity_type=entity_type,
+                    entity_id=entity_id,
+                    actor_id=actor_id,
+                    correlation_id=str(correlation_id),
+                )
+
+        transaction.on_commit(_log_committed_event)
         return event
 
 
