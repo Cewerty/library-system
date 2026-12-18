@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
+from django.db.models.functions import Collate
 
 from catalog.models import Author, Book, Category
+
+_ICU_COLLATION = "und-x-icu"
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,9 +69,17 @@ def search_book_ids(
     if category_id is not None:
         books = books.filter(category_id=category_id)
     if q:
-        author_match = Author.objects.filter(books=OuterRef("pk"), name__icontains=q)
-        books = books.annotate(_author_match=Exists(author_match)).filter(
-            Q(title__icontains=q) | Q(_author_match=True)
+        # ``~*`` with an explicit ICU collation performs Unicode
+        # case-insensitive matching independently of the database collation,
+        # unlike UPPER/LOWER based ``icontains`` under C locale.
+        pattern = re.escape(q)
+        author_match = Author.objects.alias(_name_ci=Collate("name", _ICU_COLLATION)).filter(
+            books=OuterRef("pk"), _name_ci__iregex=pattern
+        )
+        books = (
+            books.alias(_title_ci=Collate("title", _ICU_COLLATION))
+            .annotate(_author_match=Exists(author_match))
+            .filter(Q(_title_ci__iregex=pattern) | Q(_author_match=True))
         )
     return list(books.order_by("title", "id").values_list("id", flat=True))
 

@@ -1,8 +1,10 @@
 from pathlib import Path
 
 from config.env import get_settings
+from config.logging import configure_logging
 
 env = get_settings()
+configure_logging(env.log_level)
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -32,6 +34,7 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
+    "config.middleware.CorrelationIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

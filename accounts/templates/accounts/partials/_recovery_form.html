@@ -1,6 +1,9 @@
 {% load crispy_forms_tags %}
-<div id="recovery-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
+<div id="recovery-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors or inline_service_error %}true{% else %}false{% endif %}">
   <p id="recovery-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
+  {% if inline_service_error %}
+    <div id="recovery-form-service-error" role="alert" class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950">{{ inline_service_error }}</div>
+  {% endif %}
   <form method="post" action="{% url 'web:accounts:recovery' %}"
         hx-post="{% url 'web:accounts:recovery' %}"
         hx-target="#recovery-form-region" hx-swap="outerHTML"

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from typing import Any
-from uuid import uuid4
 
 from django import forms
 from django.db.models import Model
@@ -11,6 +10,7 @@ from catalog.admin_common import CatalogServiceAdminMixin, model_pk, staff_actor
 from catalog.contracts import CatalogNotFoundError
 from catalog.models import Author, Category
 from catalog.services import LocalCatalogService
+from config.logging import current_correlation_id
 
 
 class AuthorAdminForm(forms.ModelForm):  # pyright: ignore[reportMissingTypeArgument]
@@ -47,12 +47,12 @@ class AuthorAdmin(CatalogServiceAdminMixin):
                 staff_actor(request),
                 raw_pk,
                 name=name,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         return service.create_author(
             staff_actor(request),
             name=name,
-            correlation_id=uuid4(),
+            correlation_id=current_correlation_id(),
         )
 
     def _perform_archive_action(self, request: HttpRequest, obj: Any, *, archived: bool) -> None:
@@ -61,13 +61,13 @@ class AuthorAdmin(CatalogServiceAdminMixin):
             service.archive_author(
                 staff_actor(request),
                 model_pk(obj),
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         else:
             service.restore_author(
                 staff_actor(request),
                 model_pk(obj),
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
 
     def get_staff_change_context(
@@ -104,12 +104,12 @@ class CategoryAdmin(CatalogServiceAdminMixin):
                 staff_actor(request),
                 raw_pk,
                 name=name,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         return service.create_category(
             staff_actor(request),
             name=name,
-            correlation_id=uuid4(),
+            correlation_id=current_correlation_id(),
         )
 
     def _perform_archive_action(self, request: HttpRequest, obj: Any, *, archived: bool) -> None:
@@ -118,13 +118,13 @@ class CategoryAdmin(CatalogServiceAdminMixin):
             service.archive_category(
                 staff_actor(request),
                 model_pk(obj),
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         else:
             service.restore_category(
                 staff_actor(request),
                 model_pk(obj),
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
 
     def get_staff_change_context(

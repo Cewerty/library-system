@@ -137,5 +137,12 @@ jobs:
       - name: Run Playwright UI smoke
         run: just playwright
 
+      - name: Run QA Playwright E2E
+        run: just playwright-qa
+        env:
+          QA_E2E_DB: library_qa_e2e
+          QA_E2E_CONFIRM_TEST_DB: "1"
+          QA_E2E_PORT: "18443"
+
       - name: Security, dependency and workflow checks
         run: just security

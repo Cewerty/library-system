@@ -21,5 +21,15 @@ if (csrfMeta && body) {
   });
 }
 
+if (body) {
+  // 503 responses carry an inline fail-closed partial that must replace the form.
+  body.addEventListener("htmx:beforeSwap", (event: Event) => {
+    const detail = (event as CustomEvent<{ xhr?: XMLHttpRequest; shouldSwap?: boolean }>).detail;
+    if (detail?.xhr?.status === 503) {
+      detail.shouldSwap = true;
+    }
+  });
+}
+
 // HTMX and Stimulus are loaded as one Vite entry point for FND-04 templates.
 (globalThis as typeof globalThis & { htmx?: typeof htmx }).htmx = htmx;

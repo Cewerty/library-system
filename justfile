@@ -49,6 +49,10 @@ build-frontend:
 playwright: build-frontend
     {{npm}} run test:e2e
 
+# Build production assets and run real HTTPS QA acceptance/recovery/catalog Playwright tests.
+playwright-qa: build-frontend
+    {{npm}} run test:e2e:qa
+
 # Fast local gate that does not need PostgreSQL/Valkey.
 check: lint typecheck typecheck-js django-check migrations-check build-frontend
 

@@ -4,11 +4,14 @@ from collections.abc import Mapping
 from datetime import datetime
 from uuid import UUID
 
+import structlog
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.utils import timezone
 
 from audit.contracts import validate_audit_payload
 from audit.models import AuditEvent
+
+_audit_logger = structlog.get_logger("library.audit")
 
 
 class DjangoAuditRecorder:
@@ -34,6 +37,21 @@ class DjangoAuditRecorder:
             occurred_at=occurred_at or timezone.now(),
             correlation_id=correlation_id,
             payload=dict(payload),
+        )
+        raw_actor_id = getattr(actor, "pk", None) if actor is not None else None
+        actor_id = (
+            raw_actor_id
+            if isinstance(raw_actor_id, int) and not isinstance(raw_actor_id, bool)
+            else None
+        )
+        # Operational log only: identifiers and action, never the audit payload.
+        _audit_logger.info(
+            "audit.event",
+            action=action,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            actor_id=actor_id,
+            correlation_id=str(correlation_id),
         )
         return event
 

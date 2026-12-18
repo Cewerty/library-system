@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from typing import Any, cast
-from uuid import uuid4
 
 from django import forms
 from django.contrib import messages
@@ -25,6 +24,7 @@ from catalog.admin_common import (
 from catalog.contracts import CatalogNotFoundError, CatalogValidationError
 from catalog.models import Author, Book, BookCopy, Category
 from catalog.services import LocalCatalogService
+from config.logging import current_correlation_id
 from web.staff_catalog import (
     StaffCatalogError,
     archive_book,
@@ -121,7 +121,7 @@ class BookAdmin(CatalogServiceAdminMixin):
                 category_id=int(raw_category.pk),
                 author_ids=author_ids,
                 isbn=isbn,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         return service.create_book(
             staff_actor(request),
@@ -129,14 +129,18 @@ class BookAdmin(CatalogServiceAdminMixin):
             category_id=int(raw_category.pk),
             author_ids=author_ids,
             isbn=isbn,
-            correlation_id=uuid4(),
+            correlation_id=current_correlation_id(),
         )
 
     def _perform_archive_action(self, request: HttpRequest, obj: Any, *, archived: bool) -> None:
         if archived:
-            archive_book(staff_actor(request), model_pk(obj), correlation_id=uuid4())
+            archive_book(
+                staff_actor(request), model_pk(obj), correlation_id=current_correlation_id()
+            )
         else:
-            restore_book(staff_actor(request), model_pk(obj), correlation_id=uuid4())
+            restore_book(
+                staff_actor(request), model_pk(obj), correlation_id=current_correlation_id()
+            )
 
     def get_staff_change_context(
         self,
@@ -176,20 +180,24 @@ class BookCopyAdmin(CatalogServiceAdminMixin):
                 raw_pk,
                 book_id=int(raw_book.pk),
                 inventory_number=inventory_number,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         return service.create_book_copy(
             staff_actor(request),
             book_id=int(raw_book.pk),
             inventory_number=inventory_number,
-            correlation_id=uuid4(),
+            correlation_id=current_correlation_id(),
         )
 
     def _perform_archive_action(self, request: HttpRequest, obj: Any, *, archived: bool) -> None:
         if archived:
-            archive_book_copy(staff_actor(request), model_pk(obj), correlation_id=uuid4())
+            archive_book_copy(
+                staff_actor(request), model_pk(obj), correlation_id=current_correlation_id()
+            )
         else:
-            restore_book_copy(staff_actor(request), model_pk(obj), correlation_id=uuid4())
+            restore_book_copy(
+                staff_actor(request), model_pk(obj), correlation_id=current_correlation_id()
+            )
 
     def get_staff_urls(self) -> list[URLPattern]:
         prefix = self.staff_url_prefix()
@@ -221,7 +229,7 @@ class BookCopyAdmin(CatalogServiceAdminMixin):
                 staff_actor(request),
                 model_pk(obj),
                 target_status=target_status,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except PermissionDenied:
             raise

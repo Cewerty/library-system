@@ -55,6 +55,9 @@ def _load_account_context(request: HttpRequest) -> dict[str, Any]:
     return {
         "user_is_missing": False,
         "profile_user": user,
+        "ui_role": role or "reader",
+        "ui_username": str(user.username),
+        "nav_active": "account",
         "profile_role_label": ROLE_LABELS.get(role or "", "Читатель"),
         "loans_error": loans_error,
         "active_loans": active,

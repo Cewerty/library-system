@@ -41,6 +41,7 @@ from circulation.queries import (
     reader_by_username,
 )
 from circulation.services import CirculationService
+from config.logging import current_correlation_id
 
 from .admin_forms import (
     IssueLoanForm,
@@ -299,7 +300,7 @@ class LoanAdmin(ModelAdmin):
             reader_id=reader.reader_id,
             copy_id=copy_id,
             due_date=due_date,
-            correlation_id=uuid4(),
+            correlation_id=current_correlation_id(),
         )
 
     def issue_view(self, request: HttpRequest) -> HttpResponse:
@@ -453,7 +454,7 @@ class LoanAdmin(ModelAdmin):
                 loan_id=int(loan.pk),
                 copy_status=copy_status,
                 idempotency_key=idempotency_key,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except CirculationError as exc:
             mapping = _map_error(exc, context="return")
@@ -491,7 +492,7 @@ class LoanAdmin(ModelAdmin):
             CirculationService().mark_loan_lost(
                 actor,
                 loan_id=int(loan.pk),
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except CirculationError as exc:
             mapping = _map_error(exc, context="lost")
@@ -544,7 +545,7 @@ class LoanAdmin(ModelAdmin):
                 actor,
                 loan_id=int(loan.pk),
                 reason=reason,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except CirculationError as exc:
             mapping = _map_error(exc, context="cancel")
@@ -600,7 +601,7 @@ class LoanAdmin(ModelAdmin):
                 actor,
                 loan_id=int(loan.pk),
                 reason=reason,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except CirculationError as exc:
             mapping = _map_error(exc, context="reverse")

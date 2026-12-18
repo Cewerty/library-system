@@ -85,8 +85,54 @@ def _apply_decision(request: HttpRequest, decision: RateLimitDecision) -> HttpRe
     return response
 
 
+SERVICE_UNAVAILABLE_INLINE = "Сервис временно недоступен. Попробуйте ещё раз."
+_INLINE_UNAVAILABLE_PARTIALS: dict[str, tuple[str, str]] = {
+    "/auth/login/": ("accounts/partials/_login_form.html", "LoginForm"),
+    "/auth/register/": ("accounts/partials/_register_form.html", "RegistrationForm"),
+    "/auth/recovery/": ("accounts/partials/_recovery_form.html", "RecoveryForm"),
+}
+
+
+def _is_htmx_request(request: HttpRequest) -> bool:
+    return str(request.META.get("HTTP_HX_REQUEST", "")).strip().lower() == "true"
+
+
+def _inline_unavailable_partial(request: HttpRequest) -> HttpResponse | None:
+    mapping = _INLINE_UNAVAILABLE_PARTIALS.get(request.path)
+    if mapping is None:
+        return None
+    template_name, form_name = mapping
+    # Local import keeps settings import order free of models during startup.
+    from accounts import forms as account_forms
+
+    form_classes: dict[str, type[Any]] = {
+        "LoginForm": account_forms.LoginForm,
+        "RegistrationForm": account_forms.RegistrationForm,
+        "RecoveryForm": account_forms.RecoveryForm,
+    }
+    form_class = form_classes[form_name]
+    response = render(
+        request,
+        template_name,
+        {
+            "form": form_class(),
+            "next": "",
+            "inline_service_error": SERVICE_UNAVAILABLE_INLINE,
+        },
+        status=503,
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 def _unavailable(request: HttpRequest) -> HttpResponse:
-    return render(request, "accounts/service_unavailable.html", status=503)
+    if _is_htmx_request(request):
+        partial = _inline_unavailable_partial(request)
+        if partial is not None:
+            return partial
+    response = render(request, "accounts/service_unavailable.html", status=503)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 class AuthAttemptRateLimitMiddleware:

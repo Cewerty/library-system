@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from typing import Any, cast
-from uuid import uuid4
 
 from django import forms
 from django.contrib import admin, messages
@@ -30,6 +29,7 @@ from accounts.errors import AccessDeniedError, InvalidRoleError, UserNotFoundErr
 from accounts.models import RecoveryCode, RefreshSession, User, UserRole
 from accounts.normalization import normalize_username
 from accounts.services import DjangoUserAccessService, issue_recovery_code
+from config.logging import current_correlation_id
 
 ADMIN_ONLY_ROLE = UserRole.Role.ADMIN.value
 
@@ -365,7 +365,7 @@ class StaffUserAdmin(_AdminOnlyModelAdmin):
                         issued = issue_recovery_code(
                             staff_user,
                             int(target.pk),
-                            correlation_id=uuid4(),
+                            correlation_id=current_correlation_id(),
                         )
                     except AccessDeniedError:
                         form.add_error(
@@ -428,7 +428,7 @@ class StaffUserAdmin(_AdminOnlyModelAdmin):
                 actor,
                 int(target.pk),
                 new_role,
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except AccessDeniedError as exc:
             raise PermissionDenied from exc
@@ -455,7 +455,7 @@ class StaffUserAdmin(_AdminOnlyModelAdmin):
                     DjangoUserAccessService().deactivate_user(
                         actor,
                         int(target.pk),
-                        correlation_id=uuid4(),
+                        correlation_id=current_correlation_id(),
                     )
                 except AccessDeniedError as exc:
                     raise PermissionDenied from exc
@@ -491,7 +491,7 @@ class StaffUserAdmin(_AdminOnlyModelAdmin):
             DjangoUserAccessService().reactivate_user(
                 actor,
                 int(target.pk),
-                correlation_id=uuid4(),
+                correlation_id=current_correlation_id(),
             )
         except AccessDeniedError as exc:
             raise PermissionDenied from exc

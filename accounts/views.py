@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import contextlib
 from typing import Any
-from uuid import uuid4
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -38,6 +37,7 @@ from accounts.forms import LoginForm, RecoveryForm, RegistrationForm
 from accounts.middleware import AUTH_ATTEMPT_CONSUMED_ATTR
 from accounts.runtime import get_identity_adapter, get_token_service
 from accounts.services import redeem_recovery_code, register_user
+from config.logging import current_correlation_id
 
 
 def _is_htmx(request: HttpRequest) -> bool:
@@ -106,7 +106,7 @@ def register_view(request: HttpRequest) -> HttpResponse:
                     faculty=str(cleaned["faculty"]),
                     group=str(cleaned["group"]),
                     password=str(cleaned["password"]),
-                    correlation_id=uuid4(),
+                    correlation_id=current_correlation_id(),
                 )
             except UsernameTakenError as exc:
                 form.add_error("username", str(exc))
@@ -207,7 +207,7 @@ def recovery_view(request: HttpRequest) -> HttpResponse:
                 redeem_recovery_code(
                     str(cleaned["code"]),
                     str(cleaned["password"]),
-                    correlation_id=uuid4(),
+                    correlation_id=current_correlation_id(),
                 )
             except InvalidRecoveryCodeError as exc:
                 form.add_error("code", str(exc))
