@@ -29,6 +29,7 @@ services:
     restart: unless-stopped
     init: true
     entrypoint: ["caddy"]
+    command: ["run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
     environment:
       APP_DOMAIN: ${APP_DOMAIN:-library.example.invalid}
       CADDY_TLS: ${CADDY_TLS:-ops@example.invalid}
