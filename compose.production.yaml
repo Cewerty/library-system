@@ -60,7 +60,7 @@ services:
         limits:
           cpus: "0.5"
           memory: 128M
-    pids_limit: 128
+          pids: 128
     security_opt:
       - no-new-privileges:true
 
@@ -102,7 +102,7 @@ services:
         limits:
           cpus: "1.0"
           memory: 512M
-    pids_limit: 256
+          pids: 256
 
   valkey:
     image: valkey/valkey:9.2.2-alpine3.25@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
@@ -138,7 +138,7 @@ services:
         limits:
           cpus: "0.5"
           memory: 192M
-    pids_limit: 64
+          pids: 64
 
   app:
     image: library-app:${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
@@ -208,7 +208,7 @@ services:
         limits:
           cpus: "1.0"
           memory: 384M
-    pids_limit: 128
+          pids: 128
     security_opt:
       - no-new-privileges:true
 
