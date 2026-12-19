@@ -11,7 +11,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:e2e:qa": "playwright test --config playwright.qa.config.ts"
+    "test:e2e:qa": "playwright test --config playwright.qa.config.ts",
+    "test:e2e:demo": "playwright test --config playwright.demo.config.ts"
   },
   "dependencies": {
     "@hotwired/stimulus": "3.2.2",

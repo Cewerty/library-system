@@ -57,6 +57,18 @@ playwright-qa: build-frontend
 check-logs:
     uv run python scripts/check_log_schema.py
 
+# Seed deterministic synthetic demo catalog/users in the dev database.
+demo-seed:
+    uv run python scripts/seed_demo.py
+
+# Seed demo data inside the running dev Compose app container.
+compose-demo-seed:
+    docker compose exec -T app python scripts/seed_demo.py
+
+# Build production assets and record the automated QA E2E demo video.
+playwright-demo: build-frontend
+    {{npm}} run test:e2e:demo
+
 # Fast local gate that does not need PostgreSQL/Valkey.
 check: lint typecheck typecheck-js django-check migrations-check build-frontend check-logs
 

@@ -128,6 +128,11 @@ jobs:
       - name: Apply migrations on clean PostgreSQL
         run: just migrate
 
+      - name: Seed synthetic demo data (idempotency check)
+        run: |
+          just demo-seed
+          just demo-seed
+
       - name: Run tests with real PostgreSQL and Valkey
         run: just test
 
@@ -143,6 +148,21 @@ jobs:
           QA_E2E_DB: library_qa_e2e
           QA_E2E_CONFIRM_TEST_DB: "1"
           QA_E2E_PORT: "18443"
+
+      - name: Record automated demo video
+        run: just playwright-demo
+        env:
+          QA_E2E_DB: library_qa_e2e
+          QA_E2E_CONFIRM_TEST_DB: "1"
+          QA_E2E_PORT: "18443"
+
+      - name: Upload demo video artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: library-system-demo-video
+          path: test-results/demo-video/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Security, dependency and workflow checks
         run: just security
