@@ -5,7 +5,7 @@ const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testIgnore: "**/qa/**",
+  testIgnore: ["**/qa/**", "**/demo/**"],
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
