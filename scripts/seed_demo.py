@@ -25,7 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
 
-import django
+import django  # noqa: E402
 
 django.setup()
 
