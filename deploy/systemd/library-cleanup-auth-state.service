@@ -1,0 +1,17 @@
+# BLOCKED until FEAT-01 delivered management command cleanup_auth_state
+# (ADR-0011 p.9 / ADR-0012 p.5). Do not enable this unit before the accepted
+# integrated SHA includes and verifies that command.
+[Unit]
+Description=OPS-01 Django cleanup_auth_state (expired refresh sessions/recovery codes)
+Documentation=file:/opt/library/deploy/runbook.md
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/library
+EnvironmentFile=/etc/library/ops.env
+ExecStart=/opt/library/deploy/scripts/run-manage.sh cleanup_auth_state
+TimeoutStartSec=10min
+StandardOutput=journal
+StandardError=journal

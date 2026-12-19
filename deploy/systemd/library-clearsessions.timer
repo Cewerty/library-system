@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily OPS-01 clearsessions
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=5m
+Persistent=true
+Unit=library-clearsessions.service
+
+[Install]
+WantedBy=timers.target
