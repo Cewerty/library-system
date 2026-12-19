@@ -1,6 +1,6 @@
 # ROADMAP — от идеи до MVP
 
-Baseline v0.1 · Agentic Engineering Grilling от 15 декабря 2026. Статус пакетов сверён 18 декабря 2026. IDs FR/AC/INV/NFR определены в соседних документах.
+Baseline v0.1 · Agentic Engineering Grilling от 15 декабря 2026. Статус пакетов сверён 19 декабря 2026. IDs FR/AC/INV/NFR определены в соседних документах.
 
 ## 1. MoSCoW
 
@@ -68,9 +68,9 @@ flowchart TD
 - [x] **DISC-01 · Must · Product Discovery.** Владелец и аналитик. Общая концепция согласована с В.В. Панасеней 14 декабря. DEC-01–07 подтверждены и внесены в PRD, DOMAIN и SPEC. Зависимостей нет.
 - [x] **ARCH-01 · Must · Архитектурный baseline.** Владелец и архитектор. Зависит от DISC-01. Архитектурные границы, RBAC, миграции, порты AuthN, аудит, стек и quality gate согласованы. Локальная приёмка A-OPEN-04 определена, эксплуатационные решения остаются в OPS-01. [Отчёт ARCH-01](ARCH-01-REPORT.md)
 
-### Статус на 18 декабря 2026
+### Статус на 19 декабря 2026
 
-База реализации — `integration/mvp` @ `8b75c1a`. CI на этом SHA подтвердил установку из lockfiles, миграции на чистой PostgreSQL 18, тесты с реальными PostgreSQL и Valkey 9.2, Playwright smoke и проверки безопасности. Приёмка с независимым набором QA проводится на кандидате INT-01. [CI №18](https://github.com/Cewerty/library-system/actions/runs/50190180203/job/154785198438)
+База реализации и приёмка — `integration/mvp` @ `3fe33d9` (кодовый SHA кандидата; финальный документ-коммит не меняет код). CI на этом SHA подтвердил установку из lockfiles, миграции на чистой PostgreSQL 18, `506 passed` с реальными PostgreSQL и Valkey 9.2 (покрытие ветвлений `88.20%`), Playwright smoke `6 passed`, QA Playwright E2E `10 passed`, security checks, production-static и OPS local-test стенд (build, миграции, HTTPS/smoke, деградация, restart, backup/restore). [CI №26](https://github.com/Cewerty/library-system/actions/runs/50424828606) · [Отчёт INT-01/QA-01](INT-01-REPORT.md)
 
 - [x] **FND-01 · Bootstrap.** Каркас, зависимости, dev/test Compose и CI сведены в `f2b76d1`. Quality gate подтверждён на общей базе.
 - [x] **FND-02 · Изоляция.** Два независимых Compose-окружения и сессии OpenCode проверены на Linux VM. [Отчёт FND-02](FND-02-REPORT.md)
@@ -80,11 +80,11 @@ flowchart TD
 - [x] **FEAT-02 · Каталог и локальная FSM.** Реализация сведена в `a9c34d4`. Стык с Circulation и маршруты интегрированы в `7c17e5d` и `87908e5`. Независимый QA выявил дефекты Unicode-поиска, патч передан Catalog.
 - [x] **FEAT-03 · Займы и аудит.** Реализация сведена в `3293487`, финальные правки FSM, компенсаций и конкурентных проверок — в `573fa2c`.
 - [x] **FEAT-04 · Admin и экраны библиотекаря.** Реализация, независимое ревью и локальный сквозной HTTPS-сценарий подтверждены на `32c7e71`. Код и решения владельца входят в `8b75c1a`. [Handoff FEAT-04](../tests/feat04/FEAT-04-HANDOFF.md)
-- [x] **QA-01 · Подготовка набора.** 40 файлов независимых тестов и HTTPS-стенда сохранены в `task/qa-01` @ `fac3cab`. Патчи приложения и QA tooling выделены для владельцев. На временной сборке из `8b75c1a`, QA-ветки и патчей прошли 187 независимых тестов и 491 тест в общем наборе с покрытием 89,58% по ветвлениям. Два повторных прогона Playwright дали 10/10 после одного нестабильного падения.
-- [ ] **INT-01 · Кандидат на приёмку.** Собрать чистый SHA из QA-ветки и проверенных исправлений. Foundation согласует единый контракт структурированных логов вместо двух пересекающихся патчей QA и OPS. Audit закрывает находку по записи события успеха до commit. Включение QA Playwright в CI проходит через Foundation.
-- [ ] **QA-01 · Независимая приёмка.** На кандидате INT-01 повторить полный gate с реальными PostgreSQL/Valkey и Playwright, закрыть пробелы в конкурентных сценариях и разобрать нестабильность сквозного теста. Проверки QA-NFR-01/02/03/05 обязательны для функционального MVP.
-- [ ] **OPS-01 · Эксплуатационная приёмка.** Production Compose, Caddy/Gunicorn, скрипты, расписание и runbook находятся в `task/ops-01` @ `abbbcf5`. Локальное восстановление PostgreSQL на синтетических данных проверено. Открыты согласование Foundation, полный `check --deploy --fail-level WARNING` с предупреждениями W045, production Compose, доверенный ingress и off-site restore по QA-NFR-04.
-- [ ] **REL-01 · Приёмка владельцем.** После INT-01 и QA-01. OPS-01 и QA-NFR-04 входят в условия публичного релиза.
+- [x] **QA-01 · Подготовка набора.** 40 файлов независимых тестов и HTTPS-стенда сохранены в `task/qa-01` @ `fac3cab`. Патчи приложения и QA tooling выделены для владельцев. На временной сборке из `8b75c1a`, QA-ветки и патчей прошли 187 независимых тестов и 491 тест в общем наборе с покрытием 89,58% по ветвлениям. Два повторных прогона Playwright дали 10/10 после одного нестабильного падения. Итоговая приёмка закрыта в INT-01/QA-01 `3fe33d9`.
+- [x] **INT-01 · Кандидат на приёмку.** Собран чистый кандидат `3fe33d9` из QA-ветки, owner-исправлений, Audit rollback-фикса, единого logging-контракта ADR-0020 и сведённой OPS-ветки. CI зелёный: 506 тестов на реальных PostgreSQL/Valkey, QA E2E, security, production-static и OPS local-test. [Отчёт](INT-01-REPORT.md)
+- [x] **QA-01 · Независимая приёмка.** На кандидате `3fe33d9` пройден полный gate: 506 passed, покрытие ветвлений 88.20%, Playwright QA 10/10 (повторные прогоны зелёные), закрыты независимые пробелы AC-AUTH-07 (ACTIVE заём/rollback) и QA-NFR-02 (IdentityPort local/fake), Audit rollback и единый logging-контракт проверены. QA-NFR-01/02/03/05 закрыты для функционального MVP; QA-NFR-04 остаётся условием публичного релиза. [CI №26](https://github.com/Cewerty/library-system/actions/runs/50424828606)
+- [ ] **OPS-01 · Эксплуатационная приёмка.** Production Compose, Caddy/Gunicorn, скрипты, расписание и runbook сведены в `integration/mvp` (`ef939e6`, исправления `d5c2565`, `3f381dd`, `cf9856e`). В CI проходят `production-static` и `ops-local-test` (сборка образа, миграции, static, HTTPS/forwarded spoof, деградация PostgreSQL/Valkey, restart/persistence, backup и изолированный restore drill на синтетике, `offsite_confirmed=false`). Открыты реальный VPS/DNS/TLS, защищённый off-site restore и QA-NFR-04, активация systemd timers у оператора, а также отдельное решение владельца по 15 `models.W045` для полного `check --deploy --fail-level WARNING`.
+- [ ] **REL-01 · Приёмка владельцем.** Следующий шаг после INT-01 и QA-01. OPS-01 и QA-NFR-04 входят в условия публичного релиза.
 
 ### Карточки пакетов
 
