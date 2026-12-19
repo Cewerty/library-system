@@ -81,6 +81,13 @@ if ! grep -q "^POSTGRES_DB=${RESTORE_DB}$" "$TMP_ENV"; then
 fi
 
 # Never print the derived env; it contains the same synthetic/secret values.
+# Reload the derived values into the shell as well: exported variables from the
+# source env take precedence over `docker compose --env-file` and would
+# otherwise reuse the source database/subnet in the restore project.
+set -a
+# shellcheck disable=SC1090
+. "$TMP_ENV"
+set +a
 export OPS_ENV_FILE="$TMP_ENV"
 init_ops_compose "$RESTORE_PROJECT"
 
