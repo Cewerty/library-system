@@ -17,3 +17,11 @@ build
 dist
 .artifacts
 requirements-audit.txt
+deploy/.env*
+**/.env
+**/.env.*
+deploy/.artifacts
+deploy/backups
+deploy/proposals
+deploy/workflows
+deploy/systemd

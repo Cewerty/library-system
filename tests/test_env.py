@@ -18,6 +18,9 @@ ENV_KEYS = (
     "DJANGO_TIME_ZONE",
     "JWT_SECRET_KEY",
     "TRUSTED_PROXY_IPS",
+    "TRUSTED_PROXY_CIDRS",
+    "APP_ENVIRONMENT",
+    "APP_RELEASE_SHA",
     "POSTGRES_DB",
     "POSTGRES_TEST_DB",
     "POSTGRES_USER",
@@ -71,6 +74,9 @@ def test_valid_settings_parse_csv_and_defaults() -> None:
     assert settings.postgres_test_password is not None
     assert settings.log_level == "INFO"
     assert settings.trusted_proxy_ips == []
+    assert settings.trusted_proxy_cidrs == []
+    assert settings.app_environment == "development"
+    assert settings.app_release_sha == "dev"
     assert "test-only-secret-key" not in str(settings.django_secret_key)
     assert "test-only-jwt-secret-key" not in str(settings.jwt_secret_key)
 
@@ -116,3 +122,16 @@ def test_invalid_valkey_url_fails_fast() -> None:
 def test_log_level_is_normalized() -> None:
     settings = make_settings(log_level="debug")
     assert settings.log_level == "DEBUG"
+
+
+def test_trusted_proxy_cidrs_parse_and_validate() -> None:
+    settings = make_settings(trusted_proxy_cidrs="172.30.41.0/24, 10.0.0.2/32")
+    assert settings.trusted_proxy_cidrs == ["172.30.41.0/24", "10.0.0.2/32"]
+    with pytest.raises(ValidationError):
+        make_settings(trusted_proxy_cidrs="not-a-cidr")
+
+
+def test_logging_environment_and_release_fields() -> None:
+    settings = make_settings(app_environment="production", app_release_sha="4bc2dd4")
+    assert settings.app_environment == "production"
+    assert settings.app_release_sha == "4bc2dd4"

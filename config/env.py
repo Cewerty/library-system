@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from ipaddress import ip_network
 from pathlib import Path
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -43,11 +44,19 @@ class Settings(BaseSettings):
 
     valkey_url: str = Field(min_length=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    app_environment: str = Field(default="development", min_length=1)
+    app_release_sha: str = Field(default="dev", min_length=1)
+
+    # Trusted reverse-proxy CIDRs (Caddy backend network). Empty in dev/tests;
+    # production settings fail fast when empty and login/registration fail
+    # closed when a request peer is not in this list (ADR-0006/ADR-0010).
+    trusted_proxy_cidrs: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     @field_validator(
         "django_allowed_hosts",
         "django_csrf_trusted_origins",
         "trusted_proxy_ips",
+        "trusted_proxy_cidrs",
         mode="before",
     )
     @classmethod
@@ -70,6 +79,16 @@ class Settings(BaseSettings):
     def _validate_valkey_url(cls, value: str) -> str:
         if not value.startswith(("redis://", "rediss://")):
             raise ValueError("VALKEY_URL must start with redis:// or rediss://")
+        return value
+
+    @field_validator("trusted_proxy_cidrs")
+    @classmethod
+    def _validate_trusted_proxy_cidrs(cls, value: list[str]) -> list[str]:
+        for item in value:
+            try:
+                ip_network(item, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"invalid trusted proxy CIDR: {item}") from exc
         return value
 
     @field_validator("log_level", mode="before")

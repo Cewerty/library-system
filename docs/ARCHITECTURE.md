@@ -56,7 +56,7 @@ P0 — базовые требования MVP; P1 — production hardening, б�
 | NFR-SEC-03 | Хеширование паролей Argon2id средствами Django | P0, тест/настройка hasher |
 | NFR-SEC-04 | Единая RBAC с серверной проверкой, защита от IDOR; актуальные is_active/is_staff/permissions, запрет обхода read-only/hard delete даже superuser | P0, матрица негативных тестов JWT и Admin |
 | NFR-SEC-05 | Общие Valkey counters для всех login/registration POST attempts; atomic Lua check + increment + TTL; 429 при превышении, fail-closed 503 при недоступности без побочных эффектов; лимиты/окна конфигурируемы | P0, реальные Valkey multi-process/concurrency/failure/restart tests; production-значения определены в ADR-0010 |
-| NFR-OBS-01 | structlog JSON stdout, request/correlation ID, без секретов и лишней PII | P0, проверка логов |
+| NFR-OBS-01 | structlog JSON stdout по контракту [ADR-0020](adr/0020-structured-logging-contract.md): обязательные поля события, request/correlation ID, без секретов и лишней PII | P0, проверка логов |
 | NFR-OBS-02 | Health/readiness, мониторинг доступности и ошибок | P0 базовый контур; P1 расширение |
 | NFR-MOD-01 | Замена AuthN-адаптера без изменения предметной логики | P0, контрактные тесты с fake adapter |
 | NFR-OPS-01 | Воспроизводимый автоматизированный деплой | P0 минимальный pipeline; P1 Ansible provisioning |

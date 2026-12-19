@@ -53,8 +53,12 @@ playwright: build-frontend
 playwright-qa: build-frontend
     {{npm}} run test:e2e:qa
 
+# Validate JSONL log examples against the structured logging contract (ADR-0020).
+check-logs:
+    uv run python scripts/check_log_schema.py
+
 # Fast local gate that does not need PostgreSQL/Valkey.
-check: lint typecheck typecheck-js django-check migrations-check build-frontend
+check: lint typecheck typecheck-js django-check migrations-check build-frontend check-logs
 
 # Full test suite (integration tests require real PostgreSQL/Valkey).
 test:
@@ -95,7 +99,8 @@ audit-npm:
 # actionlint and zizmor checks for GitHub Actions workflows.
 workflows:
     actionlint
-    uv run zizmor .github/workflows
+    actionlint deploy/workflows/deploy-production.yml
+    uv run zizmor .github/workflows deploy/workflows/deploy-production.yml
 
 # Security, dependency and workflow checks per ADR-0017.
 security: secrets audit-python audit-npm workflows

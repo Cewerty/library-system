@@ -53,8 +53,14 @@ def get_trusted_client_ip(request: HttpRequest) -> str | None:
     - With trusted proxies configured: the remote peer must be a trusted proxy
       and X-Forwarded-For must contain exactly one valid address. Multiple,
       missing or malformed values are not trustworthy -> None -> 503.
+    - Production runs ``config.middleware.TrustedProxyMiddleware`` before the
+      auth middleware; when it has processed the request, its validated result
+      (including an explicit fail-closed None) is authoritative.
     """
 
+    if "trusted_client_ip" in request.__dict__:
+        value = request.__dict__.get("trusted_client_ip")
+        return value if isinstance(value, str) else None
     remote = _parse_ip(str(request.META.get("REMOTE_ADDR", "")))
     if remote is None:
         return None

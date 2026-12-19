@@ -1,10 +1,14 @@
 from pathlib import Path
 
 from config.env import get_settings
-from config.logging import configure_logging
+from config.logging import build_logging_config, configure_logging
 
 env = get_settings()
-configure_logging(env.log_level)
+configure_logging(
+    env.log_level,
+    environment=env.app_environment,
+    release=env.app_release_sha,
+)
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -34,7 +38,7 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
-    "config.middleware.CorrelationIdMiddleware",
+    "config.middleware.RequestCorrelationMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -50,6 +54,9 @@ JWT_SECRET_KEY = env.jwt_secret_key.get_secret_value()
 JWT_ISSUER = "library-system"
 JWT_AUDIENCE = "library-api"
 ACCOUNTS_TRUSTED_PROXY_IPS = list(env.trusted_proxy_ips)
+TRUSTED_PROXY_CIDRS = list(env.trusted_proxy_cidrs)
+APP_ENVIRONMENT = env.app_environment
+APP_RELEASE_SHA = env.app_release_sha
 
 CSRF_COOKIE_NAME = "__Host-library_csrf"
 CSRF_COOKIE_PATH = "/"
@@ -131,3 +138,4 @@ CRISPY_TEMPLATE_PACK = "tailwind"
 
 LOG_LEVEL = env.log_level
 VALKEY_URL = env.valkey_url
+LOGGING = build_logging_config(env.log_level)

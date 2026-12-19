@@ -54,6 +54,9 @@ class DjangoAuditRecorder:
             with suppress(Exception):
                 _audit_logger.info(
                     "audit.event",
+                    component="audit",
+                    operation="record_audit_event",
+                    outcome="success",
                     action=action,
                     entity_type=entity_type,
                     entity_id=entity_id,

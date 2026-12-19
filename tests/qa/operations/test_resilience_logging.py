@@ -5,12 +5,14 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
 import threading
 import time
 from collections.abc import Generator
+from datetime import datetime
 from typing import Any, cast
 from uuid import uuid4
 
@@ -75,6 +77,21 @@ def _blackhole_postgres() -> Generator[tuple[int, threading.Event]]:
         thread.join(timeout=2.0)
 
 
+_EVENT_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")
+_REQUEST_ID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+)
+_REQUIRED_CONTRACT_FIELDS = (
+    "event",
+    "component",
+    "operation",
+    "outcome",
+    "timestamp",
+    "environment",
+    "release",
+)
+
+
 def _json_log_records(output: str) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for line in output.splitlines():
@@ -87,6 +104,28 @@ def _json_log_records(output: str) -> list[dict[str, Any]]:
             {str(key): value for key, value in cast(dict[object, object], parsed).items()}
         )
     return records
+
+
+def _assert_log_contract(record: dict[str, Any]) -> None:
+    for field in _REQUIRED_CONTRACT_FIELDS:
+        value = record.get(field)
+        assert isinstance(value, str) and value.strip(), (field, record)
+    event = record["event"]
+    assert isinstance(event, str) and _EVENT_RE.fullmatch(event), record
+    timestamp = record["timestamp"]
+    assert (
+        isinstance(timestamp, str)
+        and datetime.fromisoformat(timestamp.replace("Z", "+00:00")).tzinfo
+    ), record
+    level = record.get("level")
+    assert level in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}, record
+    if "elapsed_ms" in record:
+        elapsed = record["elapsed_ms"]
+        assert isinstance(elapsed, (int, float)) and not isinstance(elapsed, bool), record
+        assert elapsed >= 0, record
+    if "request_id" in record:
+        request_id = record["request_id"]
+        assert isinstance(request_id, str) and _REQUEST_ID_RE.fullmatch(request_id), record
 
 
 def test_bad_or_missing_required_environment_fails_fast_in_subprocess() -> None:
@@ -169,6 +208,7 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
     password = "qa-logging-secret-password-2026"
     secret_jwt = ".".join(["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxIn0", "signature-marker-secret"])
     secret_code = "00123456"
+    spoofed_request_id = str(uuid4())
     token: Any = None
     try:
         client = secure_client()
@@ -187,11 +227,14 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
                 secure=True,
                 REMOTE_ADDR=ip,
                 HTTP_X_CORRELATION_ID=correlation_id,
+                HTTP_X_REQUEST_ID=spoofed_request_id,
                 HTTP_AUTHORIZATION=f"Bearer {secret_jwt}",
                 HTTP_COOKIE=f"__Host-library_access={secret_jwt}; custom=cookie-marker",
             )
         assert register.status_code == 302
         assert register["X-Correlation-ID"] == correlation_id
+        assert register["X-Request-ID"] != spoofed_request_id
+        assert _REQUEST_ID_RE.fullmatch(register["X-Request-ID"])
         event = AuditEvent.objects.get(action="user.registered", entity_id__isnull=False)
         assert str(event.correlation_id) == correlation_id
 
@@ -229,25 +272,40 @@ def test_structlog_json_stdout_has_correlation_id_linked_to_audit_and_no_secrets
 
         captured = capsys.readouterr()
         records = _json_log_records(captured.out)
-        assert any(record.get("event") == "http.request.completed" for record in records)
+        assert any(record.get("event") == "request_finished" for record in records)
         audit_records = [record for record in records if record.get("event") == "audit.event"]
         assert audit_records
         assert any(
             record.get("correlation_id") == correlation_id
             and record.get("action") == "user.registered"
+            and record.get("component") == "audit"
+            and record.get("operation") == "record_audit_event"
+            and record.get("outcome") == "success"
             for record in audit_records
         )
-        assert any(
-            record.get("event") == "http.request.completed"
+        register_requests = [
+            record
+            for record in records
+            if record.get("event") == "request_finished"
             and record.get("correlation_id") == correlation_id
             and record.get("path") == "/auth/register/"
-            for record in records
-        )
+        ]
+        assert len(register_requests) == 1
+        register_log = register_requests[0]
+        assert register_log["component"] == "web"
+        assert register_log["operation"] == "http_request"
+        assert register_log["outcome"] == "success"
+        assert register_log["status_code"] == 302
+        assert register_log["request_id"] == register["X-Request-ID"]
+        assert register_log["level"] == "INFO"
         for record in records:
-            assert "event" in record
-            assert "level" in record or "severity" in record
-            assert "timestamp" in record
-            assert record.get("correlation_id")
+            _assert_log_contract(record)
+            if record.get("event") in {
+                "request_finished",
+                "audit.event",
+                "sensitive.probe",
+            }:
+                assert record.get("correlation_id"), record
         output = captured.out
         for marker in (
             password,

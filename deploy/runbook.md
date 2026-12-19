@@ -30,13 +30,14 @@ A-OPEN-04, `docs/adr/0004`, `0006`, `0010`, `0011`, `0012`, `0016`, `0017`.
   `cleanup_auth_state` (последний заблокирован до FEAT-01), backup health;
 - `deploy/workflows/deploy-production.yml` — **шаблон** контролируемого workflow
   (не активен, лежит вне `.github/workflows`);
-- `deploy/proposals/*` — точные предлагаемые патчи Foundation для активных
-  `config/**`, `.github/workflows/**`, `.dockerignore`, `justfile` и logging.
+- `deploy/proposals/README.md` — учёт применённых Foundation-изменений OPS-01
+  (единый logging-контракт — по [ADR-0020](../docs/adr/0020-structured-logging-contract.md)).
 
-Вне зоны OPS-01 и **не изменялись**: `config/**`, активные
-`.github/workflows/**`, `justfile`, manifests/lockfiles, `.dockerignore`,
-общие шаблоны/assets, канонические документы. Их изменения переданы как патчи
-Foundation в `deploy/proposals/`.
+Изменения активных `config/**`, `.github/workflows/**`, `.dockerignore` и
+`justfile`, ранее предлагавшиеся OPS-01, применены интегратором в INT-01 вместе
+с единым контрактом структурированного логирования Sreda Media v1 (ADR-0020),
+включая `TrustedProxyMiddleware`, production HTTPS/LOGGING и `production-static`
+job в CI.
 
 ## 2. Архитектура и изоляция
 
@@ -59,7 +60,7 @@ Foundation в `deploy/proposals/`.
 - Gunicorn слушает `0.0.0.0:8000` только внутри контейнера/сети `backend`;
   наружу порт не публикуется. `forwarded_allow_ips = ""` отключает доверие
   Gunicorn к forwarded-заголовкам; Django принимает метаданные только от
-  доверенного CIDR через `TrustedProxyMiddleware` (патч Foundation, §9).
+  доверенного CIDR через `TrustedProxyMiddleware` ([ADR-0020](../docs/adr/0020-structured-logging-contract.md), §9).
 - `app` запускает `config.wsgi:application` через Gunicorn sync workers
   (ADR-0004). ASGI/async/workers/брокер не используются.
 - Caddy обслуживает `/static/*` из `static_data` (наполняется шагом
@@ -127,7 +128,10 @@ deploy/scripts/check-env.sh deploy/.env.production
 ```
 
 - `TRUSTED_PROXY_CIDRS` должен совпадать с `OPS_BACKEND_SUBNET`; при пустом
-  значении production settings падают fail-fast (после патча Foundation).
+  значении production settings падают fail-fast.
+- `APP_ENVIRONMENT=production` и `APP_RELEASE_SHA` попадают в обязательные поля
+  `environment`/`release` каждой JSON-записи логов; `APP_RELEASE_SHA`
+  экспортирует `deploy/scripts/deploy.sh` из принятого SHA.
 - `APP_RELEASE_SHA` экспортирует `deploy/scripts/deploy.sh` из принятого SHA.
 - `BACKUP_OFFSITE_REQUIRED=true` требует настроенный rclone remote; локальный
   профиль стенда использует `deploy/env.local-test.example` с
@@ -247,10 +251,13 @@ deploy/scripts/check-env.sh deploy/.env.production
   коротким `connect_timeout=3`; при отказе PostgreSQL `/readyz` возвращает 503,
   при отказе только Valkey readiness/каталог остаются доступны, login/
   registration должны отвечать 503 fail-closed (FEAT-01).
-- Логи: Caddy — JSON stdout; Django/structlog — JSON stdout с `request_id`
-  (`X-Request-ID`) после патча Foundation §9; без секретов, паролей, JWT, тел
-  запросов и избыточной PII. Gunicorn access log отключён (доступы — в JSON
-  Caddy), errorlog минимальный (`warning`) в stderr контейнера.
+- Логи: Caddy — JSON stdout; Django/structlog — JSON stdout по контракту
+  [ADR-0020](../docs/adr/0020-structured-logging-contract.md): обязательные
+  `event/component/operation/outcome/timestamp/environment/release`,
+  `request_id` (`X-Request-ID`) и `correlation_id` (`X-Correlation-ID`), без
+  секретов, паролей, JWT, тел запросов, query string, текстов исключений и
+  избыточной PII. Gunicorn access log отключён (доступы — в JSON Caddy),
+  errorlog минимальный (`warning`) в stderr контейнера.
 - Docker `json-file` ротация ограничивает диски. Просмотр:
   `docker compose ... logs --no-color --tail=200 app caddy postgres valkey`.
 - Базовое наблюдение ошибок: healthchecks/restart, `library-backup-health.timer`
@@ -304,8 +311,8 @@ docker compose --env-file deploy/.env.local-test \
   -f compose.production.yaml -f deploy/compose.local-test.yaml \
   -p library-ops-01 up -d --wait app caddy
 
-# 3. Django deploy check (после применения патча Foundation; до него будет
-#    перечислять WARNINGS — см. §9)
+# 3. Django deploy check: security checks должны быть без предупреждений;
+#    известное ограничение models.W045 описано в §9
 docker compose --env-file deploy/.env.local-test \
   -f compose.production.yaml -f deploy/compose.local-test.yaml \
   -p library-ops-01 run --rm --no-deps app \
@@ -319,11 +326,11 @@ docker compose --env-file deploy/.env.local-test \
   caddy:/data/caddy/pki/authorities/local/root.crt "$CA_DIR/root.crt"
 export CURL_CA_BUNDLE="$CA_DIR/root.crt"
 
-# 5. HTTPS, статика, forwarded spoof (smoke требует патч Foundation для X-Request-ID)
+# 5. HTTPS, статика, forwarded spoof (smoke проверяет X-Request-ID и X-Correlation-ID)
 CURL_CA_BUNDLE="$CA_DIR/root.crt" \
   deploy/scripts/smoke.sh https://localhost:18443 http://localhost:18104
 # Ожидается HTTP 308 на http://localhost:18104/healthz, 200 на HTTPS,
-# статика из manifest, HSTS, X-Request-ID, spoofed X-Forwarded-Proto не меняет 200.
+# статика из manifest, HSTS, X-Request-ID/X-Correlation-ID, spoofed X-Forwarded-Proto не меняет 200.
 
 # 6. Внутренние порты не опубликованы (ожидаются пустые выводы)
 docker compose --env-file deploy/.env.local-test \
@@ -374,7 +381,7 @@ docker compose --env-file deploy/.env.local-test \
   psql -U library_ops01 -d library_ops01 -c \
   "SELECT count(*) FROM accounts_user u JOIN circulation_loan l ON l.reader_id = u.id WHERE u.username='ops01_synthetic_reader';"
 
-# 9. JSON-логи без PII/секретов (пример проверки; app-логи — JSON после патча)
+# 9. JSON-логи по ADR-0020 без PII/секретов (пример проверки)
 docker compose --env-file deploy/.env.local-test \
   -f compose.production.yaml -f deploy/compose.local-test.yaml \
   -p library-ops-01 logs --no-color app caddy | tail -n 200
@@ -404,12 +411,14 @@ docker compose --env-file deploy/.env.local-test \
 Никогда не используйте `docker system prune`, `down -v` для общего проекта или
 удаление чужих volumes.
 
-## 9. Требуемые изменения Foundation (не применялись OPS-01)
+## 9. Изменения Foundation, применённые в INT-01
 
-Патчи лежат в `deploy/proposals/`:
+Единый контракт структурированного логирования зафиксирован в
+[ADR-0020](../docs/adr/0020-structured-logging-contract.md) на основе
+переносимой схемы Sreda Media v1. Применены:
 
-1. `foundation-config.patch` — `config/settings/production.py`,
-   `config/env.py`, новые `config/logging.py`, `config/middleware.py`:
+1. `config/settings/production.py`, `config/env.py`, `config/logging.py`,
+   `config/middleware.py`:
    - `SECURE_PROXY_SSL_HEADER`, `SECURE_SSL_REDIRECT`, HSTS, nosniff, referrer,
      `X_FRAME_OPTIONS`, обязательные `TRUSTED_PROXY_CIDRS`;
    - cookies: `__Host-library_csrf` (`Path=/`, Secure, no Domain),
@@ -417,33 +426,31 @@ docker compose --env-file deploy/.env.local-test \
      SameSite=Lax, host-only, 8ч rolling, `SESSION_SAVE_EVERY_REQUEST=True`);
    - `TrustedProxyMiddleware` — принимает forwarded-метаданные только от peer
      из `TRUSTED_PROXY_CIDRS`; ровно один валидный IP в `X-Forwarded-For`,
-     иначе `get_trusted_client_ip()` → `None` (FEAT-01 обязан вернуть 503 на
+     иначе `get_trusted_client_ip()` → `None` (FEAT-01 возвращает 503 на
      login/registration до credentials/создания User); от недоверенного peer
      forwarded-заголовки удаляются до `SecurityMiddleware`;
-   - `RequestCorrelationMiddleware` — генерирует `X-Request-ID`, кладёт
-     `request_id` в structlog contextvars, пишет JSON-лог запроса без query
-     string/тел/PII;
-   - `config/logging.py` — structlog + stdlib logging одним JSON-объектом в
-     stdout с `request_id`.
-2. `foundation-build-ci.patch` — `.dockerignore` (исключения `deploy/.env*`,
-   вложенных `.env*`), `justfile` (`workflows` также проверяет
+   - `RequestCorrelationMiddleware` — выдаёт `request_id` (`X-Request-ID`,
+     UUIDv7; входящий UUIDv4/7 принимается только от доверенного прокси) и
+     `correlation_id` (`X-Correlation-ID`, UUID, совпадающий с
+     `AuditEvent.correlation_id`), пишет JSON-лог `request_finished` без query
+     string/тел/PII и очищает контекст при выходе;
+   - `config/logging.py` — structlog + stdlib logging через один
+     `ProcessorFormatter`: обязательные поля контракта, редакция секретов/PII,
+     без текстов исключений; `audit.event` пишется только после commit.
+2. `.dockerignore` (исключения `deploy/.env*`, вложенных `.env*`), `justfile`
+   (`check-logs`, `workflows` также проверяет
    `deploy/workflows/deploy-production.yml`), `.github/workflows/ci.yml`
-   (отдельный шаг/джоб статической проверки production Compose + Caddy
-   validate с синтетическим env примером). После согласования Foundation
-   применяет патчи и повторяет `just check`, `just security`, `just migrate`,
-   `just test`.
+   (job `production-static`: production Compose config + Caddy validate с
+   синтетическим env примером).
 
-Применение только после согласования с владельцем файла и интегратором.
-До применения `python manage.py check --deploy --fail-level WARNING` с
-`config.settings.production` **не проходит** (исходный `production.py` содержит
-только `DEBUG=False`): 4 `security.W*` + 15 `models.W045`. С предлагаемым
-патчем `config` все `security.W*` исчезают (`--tag security` → 0 issues), но
-полный `check --deploy --fail-level WARNING` всё равно завершается ошибкой из-за
-15 существующих `models.W045` (RawSQL CheckConstraint в `accounts`, `audit`,
-`catalog`, `circulation`, FND-03). Это отдельный вопрос Foundation/FND-03 и
-владельца: либо согласованно подавить `models.W045` (`SILENCED_SYSTEM_CHECKS`)
-с доказательством проверки ограничений на PostgreSQL, либо сохранить как
-открытый блокер ADR-0017; OPS-01 не ослабляет проверку самостоятельно.
+С `config.settings.production` все `security.W*` исчезают (`--tag security` →
+0 issues), но полный `check --deploy --fail-level WARNING` всё ещё завершается
+ошибкой из-за 15 существующих `models.W045` (RawSQL CheckConstraint в
+`accounts`, `audit`, `catalog`, `circulation`, FND-03). Это отдельный вопрос
+Foundation/FND-03 и владельца: либо согласованно подавить `models.W045`
+(`SILENCED_SYSTEM_CHECKS`) с доказательством проверки ограничений на
+PostgreSQL, либо сохранить как открытый блокер ADR-0017; OPS-01 не ослабляет
+проверку самостоятельно.
 
 ## 10. Требования к FEAT-01
 
@@ -456,7 +463,7 @@ docker compose --env-file deploy/.env.local-test \
   через `get_trusted_client_ip(request)` (или `request.trusted_client_ip`);
   при `None` — 503 fail-closed до проверки credentials/Argon2id/создания User.
   Не использовать напрямую `REMOTE_ADDR`/сырой `X-Forwarded-For`.
-- Использовать production cookies/CSRF-контракт из патча Foundation, ротацию
+- Использовать production cookies/CSRF-контракт Foundation, ротацию
   CSRF после login, Valkey limiter с bounded pool/timeout (ADR-0010), 503 при
   Valkey outage без fallback, `/readyz` и `/healthz` не зависят от Valkey.
 - Не логировать пароли/JWT/коды/лишние PII; correlation ID из structlog
@@ -492,8 +499,8 @@ restore/связей/аудита, но не заменяет проверку C
   проверка доставки/целостности и независимое восстановление) и подтверждение
   RPO ≤ 24 ч / RTO ≤ 2 ч на реальных данных; локальный drill проверяет только
   механику;
-- применение и ревью патчей Foundation (config/logging/proxy/CI) и получение
-  FEAT-01 SHA с `cleanup_auth_state`;
+- ревью применённых Foundation-изменений (ADR-0020, config/logging/proxy/CI) и
+  получение FEAT-01 SHA с `cleanup_auth_state`;
 - независимый прогон QA-01/QA-NFR-04 и решение владельца о публичном запуске
   (и отдельное решение по релизу).
 

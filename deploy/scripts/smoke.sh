@@ -44,7 +44,11 @@ grep -qi '^strict-transport-security:' <<< "$HEADERS" || {
   exit 1
 }
 grep -qi '^x-request-id:' <<< "$HEADERS" || {
-  echo "smoke failed: missing X-Request-ID (Foundation correlation middleware required)" >&2
+  echo "smoke failed: missing X-Request-ID (ADR-0020 correlation middleware required)" >&2
+  exit 1
+}
+grep -qi '^x-correlation-id:' <<< "$HEADERS" || {
+  echo "smoke failed: missing X-Correlation-ID (ADR-0020 correlation middleware required)" >&2
   exit 1
 }
 
@@ -89,5 +93,5 @@ if [[ "$STATIC_CODE" != "200" || "${STATIC_SIZE:-0}" -le 0 ]]; then
   exit 1
 fi
 
-printf '{"event":"smoke","status":"ok","base_url":"%s","checks":["healthz","readyz","hsts","request_id","https_redirect","forwarded_spoof","static"],"static_asset":"%s"}\n' \
+printf '{"event":"smoke","status":"ok","base_url":"%s","checks":["healthz","readyz","hsts","request_id","correlation_id","https_redirect","forwarded_spoof","static"],"static_asset":"%s"}\n' \
   "$BASE_URL" "$ASSET_PATH"

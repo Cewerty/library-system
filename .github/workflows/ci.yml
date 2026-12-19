@@ -146,3 +146,124 @@ jobs:
 
       - name: Security, dependency and workflow checks
         run: just security
+
+  production-static:
+    name: Production config static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate production Compose with synthetic env example
+        run: |
+          docker compose --env-file deploy/env.local-test.example \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 config --quiet
+      - name: Validate Caddyfile with pinned Caddy image
+        run: |
+          docker compose --env-file deploy/env.local-test.example \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 pull caddy
+          docker compose --env-file deploy/env.local-test.example \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 run --rm --no-deps caddy \
+            validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  ops-local-test:
+    name: OPS local-test production-profile stand
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      APP_RELEASE_SHA: local-test
+      OPS_ENV_FILE: ${{ github.workspace }}/deploy/.env.local-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated local-test environment
+        run: |
+          cp deploy/env.local-test.example deploy/.env.local-test
+          chmod 600 deploy/.env.local-test
+          deploy/scripts/check-env.sh deploy/.env.local-test --allow-local-profile
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 config --quiet
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 pull caddy postgres valkey
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 run --rm --no-deps caddy \
+            validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Build image, run migrations and start production profile
+        run: |
+          COMPOSE=(docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01)
+          "${COMPOSE[@]}" build app
+          "${COMPOSE[@]}" up -d --wait postgres valkey
+          "${COMPOSE[@]}" run --rm --no-deps migrate
+          "${COMPOSE[@]}" run --rm --no-deps collectstatic
+          "${COMPOSE[@]}" up -d --wait app caddy
+          "${COMPOSE[@]}" run --rm --no-deps manage \
+            check --deploy --tag security --fail-level WARNING
+      - name: Smoke, degradation, restart and persistence checks
+        run: |
+          COMPOSE=(docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01)
+          "${COMPOSE[@]}" exec -T app python - < deploy/scripts/seed-synthetic.py
+          curl -sk --retry 30 --retry-connrefused --retry-delay 1 \
+            https://localhost:18443/healthz > /dev/null
+          CA_DIR="$(mktemp -d)"
+          "${COMPOSE[@]}" cp \
+            caddy:/data/caddy/pki/authorities/local/root.crt "$CA_DIR/root.crt"
+          export CURL_CA_BUNDLE="$CA_DIR/root.crt"
+          deploy/scripts/smoke.sh https://localhost:18443 http://localhost:18104
+
+          "${COMPOSE[@]}" stop postgres
+          health="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/healthz || true)"
+          ready="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/readyz || true)"
+          test "$health" = "200" && test "$ready" = "503"
+          "${COMPOSE[@]}" start postgres
+          for _ in $(seq 1 60); do
+            ready="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/readyz || true)"
+            [ "$ready" = "200" ] && break
+            sleep 1
+          done
+          test "$ready" = "200"
+
+          "${COMPOSE[@]}" stop valkey
+          ready="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/readyz || true)"
+          test "$ready" = "200"
+          "${COMPOSE[@]}" start valkey
+
+          "${COMPOSE[@]}" restart app caddy postgres valkey
+          curl -s --cacert "$CA_DIR/root.crt" --retry 45 --retry-connrefused \
+            --retry-delay 1 https://localhost:18443/readyz > /dev/null
+          deploy/scripts/smoke.sh https://localhost:18443 http://localhost:18104
+          "${COMPOSE[@]}" exec -T -u postgres postgres \
+            psql -U library_ops01 -d library_ops01 -tAc \
+            "SELECT count(*) FROM accounts_user u JOIN circulation_loan l ON l.reader_id = u.id WHERE u.username='ops01_synthetic_reader';" \
+            | tr -d '[:space:]' | grep -qx 1
+      - name: Backup and isolated restore drill
+        run: |
+          deploy/scripts/backup-postgres.sh
+          deploy/scripts/backup-health.sh
+          deploy/scripts/restore-drill.sh
+      - name: Stop isolated projects and volumes
+        if: always()
+        run: |
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 down -v --remove-orphans || true
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01-restore down -v --remove-orphans || true

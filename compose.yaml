@@ -95,6 +95,9 @@ services:
       POSTGRES_TEST_PASSWORD: ${POSTGRES_TEST_PASSWORD:?set POSTGRES_TEST_PASSWORD in .env}
       VALKEY_URL: redis://valkey:6379/0
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-development}
+      APP_RELEASE_SHA: ${APP_RELEASE_SHA:-dev}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
     ports:
       - "127.0.0.1:${APP_PORT:?set APP_PORT in .env}:8000"
     volumes:
