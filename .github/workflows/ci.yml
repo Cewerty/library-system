@@ -258,6 +258,21 @@ jobs:
           deploy/scripts/backup-postgres.sh
           deploy/scripts/backup-health.sh
           deploy/scripts/restore-drill.sh
+      - name: Dump local-test diagnostics on failure
+        if: failure()
+        run: |
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 ps -a || true
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 logs --no-color app caddy postgres valkey || true
+          caddy_id="$(docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 ps -q caddy || true)"
+          if [ -n "$caddy_id" ]; then
+            docker inspect --format '{{json .State}}' "$caddy_id" || true
+          fi
       - name: Stop isolated projects and volumes
         if: always()
         run: |
