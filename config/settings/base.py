@@ -139,3 +139,8 @@ CRISPY_TEMPLATE_PACK = "tailwind"
 LOG_LEVEL = env.log_level
 VALKEY_URL = env.valkey_url
 LOGGING = build_logging_config(env.log_level)
+
+# SQL-first CHECK constraints are deliberate (ADR-0007): PostgreSQL remains
+# the source of truth, services/tests validate inputs, and full_clean() cannot
+# introspect RawSQL conditions. Security deploy checks stay mandatory.
+SILENCED_SYSTEM_CHECKS = ["models.W045"]

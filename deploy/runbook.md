@@ -311,8 +311,8 @@ docker compose --env-file deploy/.env.local-test \
   -f compose.production.yaml -f deploy/compose.local-test.yaml \
   -p library-ops-01 up -d --wait app caddy
 
-# 3. Django deploy check: security checks должны быть без предупреждений;
-#    известное ограничение models.W045 описано в §9
+# 3. Django deploy check: полный check --deploy проходит; осознанное
+#    подавление models.W045 по решению ADR-0007 описано в §9
 docker compose --env-file deploy/.env.local-test \
   -f compose.production.yaml -f deploy/compose.local-test.yaml \
   -p library-ops-01 run --rm --no-deps app \
@@ -443,14 +443,15 @@ docker compose --env-file deploy/.env.local-test \
    (job `production-static`: production Compose config + Caddy validate с
    синтетическим env примером).
 
-С `config.settings.production` все `security.W*` исчезают (`--tag security` →
-0 issues), но полный `check --deploy --fail-level WARNING` всё ещё завершается
-ошибкой из-за 15 существующих `models.W045` (RawSQL CheckConstraint в
-`accounts`, `audit`, `catalog`, `circulation`, FND-03). Это отдельный вопрос
-Foundation/FND-03 и владельца: либо согласованно подавить `models.W045`
-(`SILENCED_SYSTEM_CHECKS`) с доказательством проверки ограничений на
-PostgreSQL, либо сохранить как открытый блокер ADR-0017; OPS-01 не ослабляет
-проверку самостоятельно.
+С `config.settings.production` все `security.W*` отсутствуют (`--tag security` →
+0 issues). Предупреждения `models.W045` о 15 SQL-first RawSQL CheckConstraint
+(FND-03) осознанно подавлены `SILENCED_SYSTEM_CHECKS = ["models.W045"]` по
+решению владельца, зафиксированному в
+[ADR-0007](../docs/adr/0007-postgresql-integrity-and-concurrency.md): PostgreSQL
+остаётся источником истины, сервисы выполняют валидацию до записи, а
+ограничения проверяются миграциями и тестами на реальном PostgreSQL. В CI
+(`ops-local-test`) выполняются и `check --deploy --tag security --fail-level WARNING`,
+и полный `check --deploy --fail-level WARNING`; оба должны завершаться без ошибок.
 
 ## 10. Требования к FEAT-01
 

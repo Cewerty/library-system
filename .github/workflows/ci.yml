@@ -214,6 +214,8 @@ jobs:
           "${COMPOSE[@]}" up -d --wait app caddy
           "${COMPOSE[@]}" run --rm --no-deps manage \
             check --deploy --tag security --fail-level WARNING
+          "${COMPOSE[@]}" run --rm --no-deps manage \
+            check --deploy --fail-level WARNING
       - name: Smoke, degradation, restart and persistence checks
         run: |
           COMPOSE=(docker compose --env-file deploy/.env.local-test \

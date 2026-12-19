@@ -22,9 +22,11 @@
 
 ## Открытые условия OPS-01 / QA-NFR-04
 
-- полный `manage.py check --deploy --fail-level WARNING` всё ещё содержит 15
-  существующих `models.W045` (RawSQL CheckConstraint в FND-03); это отдельное
-  решение Foundation/FND-03/владельца, OPS-01 их не подавляет;
+- 15 SQL-first `models.W045` осознанно подавлены
+  `SILENCED_SYSTEM_CHECKS = ["models.W045"]` по решению
+  [ADR-0007](../../docs/adr/0007-postgresql-integrity-and-concurrency.md);
+  `check --deploy --tag security --fail-level WARNING` и полный
+  `check --deploy --fail-level WARNING` выполняются в `ops-local-test`;
 - `library-cleanup-auth-state.timer` включать после принятого SHA с командой
   `cleanup_auth_state` (она уже есть в INT-01, требуется решение оператора);
 - реальный VPS/DNS/TLS, GitHub Environment `production`, `/etc/library/ops.env`,

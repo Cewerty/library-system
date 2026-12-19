@@ -64,10 +64,12 @@ PostgreSQL/Valkey, повторяемые Playwright-прогоны и отсу�
 - QA-NFR-04 / OPS-01: реальный VPS, DNS/TLS, GitHub Environment `production`,
   `/etc/library/ops.env`, systemd timers, защищённый off-site rclone и независимое
   восстановление на реальных данных; локальный стенд проверяет только механику;
-- полный `manage.py check --deploy --fail-level WARNING` всё ещё содержит 15
-  `models.W045` (RawSQL CheckConstraint FND-03) — отдельное решение
-  Foundation/FND-03/владельца;
 - REL-01 — человеческая приёмка владельцем.
+
+Решение владельца по `models.W045` оформлено отдельным коммитом: SQL-first CHECK
+сохранены, `SILENCED_SYSTEM_CHECKS = ["models.W045"]` добавлен по
+[ADR-0007](adr/0007-postgresql-integrity-and-concurrency.md), а полный
+`manage.py check --deploy --fail-level WARNING` добавлен в CI `ops-local-test`.
 
 ## Очистка
 
