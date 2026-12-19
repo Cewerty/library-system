@@ -10,8 +10,12 @@ const seedFile =
 const videoDir =
   process.env.PLAYWRIGHT_VIDEO_DIR ??
   path.resolve("test-results", "demo-video");
+const rawVideoDir =
+  process.env.PLAYWRIGHT_RAW_VIDEO_DIR ??
+  path.resolve("test-results", "demo-raw");
 process.env.QA_E2E_SEED_FILE = seedFile;
 process.env.PLAYWRIGHT_VIDEO_DIR = videoDir;
+process.env.PLAYWRIGHT_RAW_VIDEO_DIR = rawVideoDir;
 
 const serverEnv: Record<string, string> = {};
 for (const [key, value] of Object.entries(process.env)) {

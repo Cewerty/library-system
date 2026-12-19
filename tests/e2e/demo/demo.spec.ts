@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
 import path from "node:path";
 
 import {
@@ -21,6 +22,8 @@ test("DEMO library system walkthrough", async ({ browser }) => {
     throw new Error("QA seed has no double_book copy for the demo");
   }
   const videoDir = process.env.PLAYWRIGHT_VIDEO_DIR ?? path.resolve("test-results", "demo-video");
+  const rawVideoDir =
+    process.env.PLAYWRIGHT_RAW_VIDEO_DIR ?? path.resolve("test-results", "demo-raw");
   const outputVideo = path.resolve(videoDir, "library-system-demo.webm");
 
   const context = await browser.newContext({
@@ -28,7 +31,7 @@ test("DEMO library system walkthrough", async ({ browser }) => {
     locale: "ru-RU",
     viewport: { width: 1280, height: 800 },
     recordVideo: {
-      dir: videoDir,
+      dir: rawVideoDir,
       size: { width: 1280, height: 800 },
     },
   });
@@ -110,6 +113,7 @@ test("DEMO library system walkthrough", async ({ browser }) => {
   } finally {
     await context.close();
     if (video) {
+      fs.mkdirSync(videoDir, { recursive: true });
       await video.saveAs(outputVideo);
       console.log(`DEMO_VIDEO=${outputVideo}`);
     }
