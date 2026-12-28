@@ -135,8 +135,8 @@ class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeS
 
     admin_session_age = ADMIN_SESSION_AGE_SECONDS
     login_template = "accounts/staff/admin_login.html"
-    site_title = "Учебная библиотека — управление"
-    site_header = "Учебная библиотека"
+    site_title = "Библиотечная система клуба «Среда» — управление"
+    site_header = "Библиотечная система клуба «Среда»"
     index_title = "Панель управления"
 
     def __init__(self, name: str = "admin") -> None:

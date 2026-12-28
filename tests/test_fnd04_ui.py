@@ -87,7 +87,7 @@ def test_base_template_uses_vite_manifest_and_accessibility_hooks(client: Client
     assert 'name="csrf-token"' in html
     assert "hx-headers=" in html
     assert 'id="ui-live-region"' in html
-    assert "Учебная библиотека «Ориентир»" in html
+    assert "Библиотечная система клуба «Среда»" in html
 
 
 def test_reference_form_renders_crispy_fields_and_htmx_contract(client: Client) -> None:
