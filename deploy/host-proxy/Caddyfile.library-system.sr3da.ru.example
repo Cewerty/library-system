@@ -1,8 +1,8 @@
 # Example host Caddy site block for club-server.
-# Adjust upstream port if OPS_HTTP_PORT differs from 18080.
+# Adjust upstream port if OPS_HTTP_PORT differs from 18082.
 library-system.sr3da.ru {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:18080 {
+	reverse_proxy 127.0.0.1:18082 {
 		# Overwrite client-supplied forwarding headers with connection facts.
 		header_up X-Forwarded-For {remote_host}
 		header_up X-Forwarded-Proto {scheme}
