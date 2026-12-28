@@ -19,6 +19,20 @@
         {{ field|as_crispy_field }}
       {% endfor %}
     </div>
+    {% if college_divisions %}
+      <datalist id="college-divisions-list">
+        {% for name in college_divisions %}
+          <option value="{{ name }}"></option>
+        {% endfor %}
+      </datalist>
+    {% endif %}
+    {% if college_groups %}
+      <datalist id="college-groups-list">
+        {% for name in college_groups %}
+          <option value="{{ name }}"></option>
+        {% endfor %}
+      </datalist>
+    {% endif %}
     <p class="mt-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
       Нажимая «Зарегистрироваться», вы подтверждаете ознакомление с
       <a href="/privacy/" data-action="click->privacy-dialog#open" class="editorial-link font-medium">Политикой обработки персональных данных</a>

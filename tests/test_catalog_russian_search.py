@@ -72,3 +72,14 @@ def test_exact_substring_punctuation_and_relevance_ranking() -> None:
     assert int(exact_book.pk) in search_book_ids(q="C++", category_id=None, include_archived=False)
     ranked = search_book_ids(q="алгоритм", category_id=None, include_archived=False)
     assert ranked.index(int(exact_algo.pk)) < ranked.index(int(fuzzy_book.pk))
+
+
+def test_stopword_phrase_does_not_false_match_long_title() -> None:
+    cat = make_category(name="Длинные названия")
+    make_book(
+        title="Книга " + "очень длинное название " * 8,
+        category=cat,
+        isbn="",
+    )
+
+    assert search_book_ids(q="нет такой книги", category_id=None, include_archived=False) == []

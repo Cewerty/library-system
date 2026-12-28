@@ -77,13 +77,15 @@ class RegistrationForm(forms.Form):
         max_length=255,
         label="Факультет",
         error_messages={"required": "Укажите факультет."},
-        widget=forms.TextInput(attrs={"autocomplete": "organization"}),
+        widget=forms.TextInput(
+            attrs={"autocomplete": "organization", "list": "college-divisions-list"}
+        ),
     )
     group = forms.CharField(
         max_length=64,
         label="Группа",
         error_messages={"required": "Укажите группу."},
-        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+        widget=forms.TextInput(attrs={"autocomplete": "off", "list": "college-groups-list"}),
     )
     password = forms.CharField(
         label="Пароль",

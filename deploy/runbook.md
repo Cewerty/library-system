@@ -20,6 +20,11 @@ A-OPEN-04, `docs/adr/0004`, `0006`, `0010`, `0011`, `0012`, `0016`, `0017`.
 - `deploy/gunicorn/gunicorn.conf.py` — sync workers и конечные бюджеты;
 - `deploy/caddy/Caddyfile` — единственный ingress, TLS, статика, перезапись
   forwarding-заголовков;
+- `deploy/compose.host-proxy.yaml` + `deploy/caddy/Caddyfile.host-proxy` —
+  shared-VPS override (например, `club-server` с хостовым Nginx на `80/443`):
+  убирает публикации `80/443` и ACME у контейнерного Caddy, публикуя HTTP на
+  `127.0.0.1:${OPS_HTTP_PORT:-18082}:80`, а TLS терминирует хостовый прокси
+  (примеры — в `deploy/host-proxy/`).
 - `deploy/compose.local-test.yaml` — локальный override: только Caddy на
   `127.0.0.1:18104` и `127.0.0.1:18443`, локальный CA Caddy (`internal`);
 - `deploy/env.production.example`, `deploy/env.local-test.example` — примеры ENV
@@ -27,9 +32,10 @@ A-OPEN-04, `docs/adr/0004`, `0006`, `0010`, `0011`, `0012`, `0016`, `0017`.
 - `deploy/scripts/*` — check-env, backup/health, restore drill, seed, smoke,
   deploy, run-manage;
 - `deploy/systemd/*` — таймеры/сервисы `pg_dump`, `clearsessions`,
-  `cleanup_auth_state` (последний заблокирован до FEAT-01), backup health;
-- `deploy/workflows/deploy-production.yml` — **шаблон** контролируемого workflow
-  (не активен, лежит вне `.github/workflows`);
+  `cleanup_auth_state`, `backup-health`, `sync-college-directory` (ADR-0023);
+- `.github/workflows/deploy-production.yml` — активный ручной workflow
+  контролируемого деплоя на принятом SHA (шаблон сохраняется в
+  `deploy/workflows/deploy-production.yml`);
 - `deploy/proposals/README.md` — учёт применённых Foundation-изменений OPS-01
   (единый logging-контракт — по [ADR-0020](../docs/adr/0020-structured-logging-contract.md)).
 
@@ -133,19 +139,37 @@ deploy/scripts/check-env.sh deploy/.env.production
   `environment`/`release` каждой JSON-записи логов; `APP_RELEASE_SHA`
   экспортирует `deploy/scripts/deploy.sh` из принятого SHA.
 - `APP_RELEASE_SHA` экспортирует `deploy/scripts/deploy.sh` из принятого SHA.
+- `DJANGO_ALLOWED_HOSTS` должен включать `127.0.0.1` для внутреннего
+  healthcheck контейнера `app` (`http://127.0.0.1:8000/healthz`), например:
+  `DJANGO_ALLOWED_HOSTS=library-system.sr3da.ru,127.0.0.1`.
+- Если хост не поддерживает hairpin NAT к своему публичному IP, для прохождения
+  `deploy/scripts/smoke.sh` внутри `deploy.sh` добавьте в `/etc/hosts` запись
+  `127.0.0.1 library-system.sr3da.ru`.
 - `BACKUP_OFFSITE_REQUIRED=true` требует настроенный rclone remote; локальный
   профиль стенда использует `deploy/env.local-test.example` с
-  `BACKUP_OFFSITE_REQUIRED=false` (это **не** production).
+  `BACKUP_OFFSITE_REQUIRED=false` (это **не** production). Для временного
+  принятия риска локального backup без off-site в production (ADR-0021)
+  требуется явно задать `BACKUP_OFFSITE_REQUIRED=false` и
+  `BACKUP_OFFSITE_RISK_ACCEPTED=true`.
 
 ## 5. Контролируемый deploy и миграции
 
-Шаблон workflow: `deploy/workflows/deploy-production.yml` (**не активен**; для
-включения нужен отдельный PR Foundation/владельца в `.github/workflows/` и
-настройка GitHub Environment `production` с protection rules и секретами
-`PRODUCTION_HOST`, `PRODUCTION_USER`, `PRODUCTION_SSH_KEY`,
-`PRODUCTION_KNOWN_HOSTS`). В PR deployment secrets недоступны; workflow не
-запускается на PR, внешние Actions не используются (при добавлении — только
-полный SHA commit).
+Активный workflow: `.github/workflows/deploy-production.yml` (ручной запуск
+`workflow_dispatch` с 40-hex SHA; требует настроенный GitHub Environment
+`production` с protection rules и секретами `PRODUCTION_HOST`,
+`PRODUCTION_USER`, `PRODUCTION_SSH_KEY`, `PRODUCTION_KNOWN_HOSTS`). В PR
+deployment secrets недоступны; workflow не запускается на PR, внешние Actions
+не используются (при добавлении — только полный SHA commit).
+
+Дополнительные one-shot команды эксплуатации:
+
+- Начальное наполнение каталога (12 книг с экземплярами, идемпотентно, без
+  тестовых пользователей и займов):
+  `docker compose --env-file /etc/library/ops.env -f compose.production.yaml -f deploy/compose.host-proxy.yaml -p "$OPS_PROJECT_NAME" run --rm --no-deps manage seed_starter_books`
+- Синхронизация подразделений и учебных групп из API расписания колледжа
+  (ADR-0023, через one-shot сервис `sync-directory` с сетью `edge`):
+  `/opt/library/deploy/scripts/run-manage.sh sync_college_directory` (по таймеру
+  `library-sync-college-directory.timer` ежедневно в `04:30`).
 
 Порядок контролируемого deploy (`deploy/scripts/deploy.sh <accepted-sha>`):
 

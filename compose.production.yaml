@@ -275,6 +275,34 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  sync-directory:
+    # Dedicated one-shot ops container with outbound internet access (edge)
+    # solely for syncing college divisions/groups (ADR-0023). App/DB/Valkey
+    # remain isolated on the internal backend network.
+    image: library-app:${APP_RELEASE_SHA:?set APP_RELEASE_SHA to the accepted git SHA}
+    pull_policy: never
+    profiles: ["ops"]
+    restart: "no"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    entrypoint: ["python", "manage.py"]
+    command: ["sync_college_directory"]
+    environment:
+      <<: *app-environment
+      COLLEGE_DIRECTORY_API_BASE_URL: ${COLLEGE_DIRECTORY_API_BASE_URL:-https://timetable.sielom.ru/api}
+      COLLEGE_DIRECTORY_TIMEOUT_SECONDS: ${COLLEGE_DIRECTORY_TIMEOUT_SECONDS:-10}
+    networks:
+      - backend
+      - edge
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   # Caddy only network for outbound ACME/OCSP traffic; no application services.
   edge: {}

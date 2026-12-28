@@ -9,13 +9,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/_common.sh"
 
 if [[ "$#" -ne 1 ]]; then
-  echo "usage: run-manage.sh <clearsessions|cleanup_auth_state>" >&2
+  echo "usage: run-manage.sh <clearsessions|cleanup_auth_state|sync_college_directory>" >&2
   exit 2
 fi
 
 COMMAND="$1"
+SERVICE="manage"
 case "$COMMAND" in
   clearsessions|cleanup_auth_state) ;;
+  sync_college_directory)
+    SERVICE="sync-directory"
+    ;;
   *)
     echo "management command is not allow-listed: $COMMAND" >&2
     exit 2
@@ -35,6 +39,6 @@ on_fail() {
 }
 trap on_fail ERR
 
-"${OPS_COMPOSE[@]}" run --rm --no-deps manage "$COMMAND"
+"${OPS_COMPOSE[@]}" run --rm --no-deps "$SERVICE" "$COMMAND"
 printf '{"event":"manage_command","command":"%s","status":"success","duration_seconds":%s}\n' \
   "$COMMAND" "$(( $(date +%s) - START_EPOCH ))"

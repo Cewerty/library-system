@@ -5,6 +5,7 @@ from typing import Any
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.middleware.csrf import rotate_token
 from django.shortcuts import redirect, render
@@ -35,6 +36,7 @@ from accounts.errors import (
 )
 from accounts.forms import LoginForm, RecoveryForm, RegistrationForm
 from accounts.middleware import AUTH_ATTEMPT_CONSUMED_ATTR
+from accounts.models import CollegeDivision, CollegeGroup
 from accounts.runtime import get_identity_adapter, get_token_service
 from accounts.services import redeem_recovery_code, register_user
 from config.logging import current_correlation_id
@@ -89,6 +91,23 @@ def _safe_next(request: HttpRequest, candidate: str | None) -> str | None:
     return None
 
 
+def _directory_suggestions() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    try:
+        divisions = tuple(
+            CollegeDivision.objects.filter(is_active=True)
+            .order_by("name", "id")
+            .values_list("name", flat=True)
+        )
+        groups = tuple(
+            CollegeGroup.objects.filter(is_active=True)
+            .order_by("name", "id")
+            .values_list("name", flat=True)
+        )
+    except DatabaseError:
+        return (), ()
+    return divisions, groups
+
+
 @require_http_methods(["GET", "POST"])
 def register_view(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
@@ -122,7 +141,12 @@ def register_view(request: HttpRequest) -> HttpResponse:
                 return _no_store(redirect(target))
     else:
         form = RegistrationForm()
-    context: dict[str, Any] = {"form": form}
+    divisions, groups = _directory_suggestions()
+    context: dict[str, Any] = {
+        "form": form,
+        "college_divisions": divisions,
+        "college_groups": groups,
+    }
     return _render_auth(
         request,
         "accounts/register.html",

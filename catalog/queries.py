@@ -29,7 +29,7 @@ from django.db.models.functions import Collate, Greatest
 from catalog.models import Author, Book, Category
 
 _ICU_COLLATION = "und-x-icu"
-_FTS_CONFIG = "russian"
+_FTS_CONFIG = "russian_nostop"
 _TRGM_MIN_LEN = 4
 _TRGM_MAX_LEN = 64
 _TRGM_WORD_SIMILARITY_THRESHOLD = 0.35

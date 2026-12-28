@@ -249,3 +249,43 @@ class RecoveryCode(models.Model):
                 name="accounts_recovery_one_active_per_user",
             ),
         ]
+
+
+class CollegeDivision(models.Model):
+    """Local projection of college divisions fetched from the timetable API (ADR-0023)."""
+
+    external_id = models.CharField(max_length=64, unique=True)
+    name = models.CharField(max_length=255)
+    short_name = models.CharField(max_length=64, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class CollegeGroup(models.Model):
+    """Local projection of college study groups fetched from the timetable API (ADR-0023)."""
+
+    division_id: int | None
+    external_id = models.CharField(max_length=64, unique=True)
+    division = models.ForeignKey(
+        CollegeDivision,
+        on_delete=models.PROTECT,
+        related_name="groups",
+        null=True,
+        blank=True,
+    )
+    name = models.CharField(max_length=64)
+    course = models.CharField(max_length=16, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self) -> str:
+        return self.name

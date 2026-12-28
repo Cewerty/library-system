@@ -19,6 +19,8 @@ dependencies = [
     "django-htmx==1.29.0",
     "django-filter==26.2",
     "django-unfold==0.112.0",
+    "tenacity==9.2.1",
+    "pybreaker==1.4.1",
 ]
 
 [dependency-groups]

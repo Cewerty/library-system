@@ -16,9 +16,9 @@
 
 ### Детали реализации
 
-1. Миграция `catalog/migrations/0002_russian_fts_and_trgm.py` включает `pg_trgm` (`TrigramExtension`) и создаёт 4 функциональных GIN-индекса без денормализованных колонок и триггеров:
-   - `to_tsvector('russian', title)` на `catalog_book`;
-   - `to_tsvector('russian', name)` на `catalog_author`;
+1. Миграции `catalog/migrations/0002_russian_fts_and_trgm.py` и `0003_russian_nostop_fts.py` включают `pg_trgm` (`TrigramExtension`), создают конфигурацию `russian_nostop` (встроенный Snowball stemmer для русского языка без списка стоп-слов, чтобы фразы вроде «нет такой книги» или названия из служебных слов не теряли токены) и 4 функциональных GIN-индекса без денормализованных колонок и триггеров:
+   - `to_tsvector('russian_nostop', title)` на `catalog_book`;
+   - `to_tsvector('russian_nostop', name)` на `catalog_author`;
    - `title gin_trgm_ops` на `catalog_book`;
    - `name gin_trgm_ops` на `catalog_author`.
 2. `catalog.queries.search_book_ids` объединяет три сигнала над `title` и связанными `authors.name`:

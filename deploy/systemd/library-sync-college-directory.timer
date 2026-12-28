@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily college directory sync (ADR-0023)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=library-sync-college-directory.service
+
+[Install]
+WantedBy=timers.target

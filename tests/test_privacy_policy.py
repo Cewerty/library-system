@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from unittest.mock import patch
+
 from django.test import Client
 from django.urls import reverse
 
@@ -22,7 +24,8 @@ def test_privacy_policy_page_renders_operator_and_uz4_details() -> None:
 
 def test_register_page_and_footer_link_to_privacy_lightbox() -> None:
     client = Client()
-    response = client.get(reverse("web:accounts:register"))
+    with patch("accounts.views._directory_suggestions", return_value=((), ())):
+        response = client.get(reverse("web:accounts:register"))
 
     assert response.status_code == 200
     html = response.content.decode("utf-8")
