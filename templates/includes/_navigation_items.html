@@ -15,10 +15,10 @@
       <a href="/auth/login/" class="btn btn-outline btn-sm min-h-10">Войти</a>
       <a href="/auth/register/" class="btn btn-primary btn-sm min-h-10">Регистрация</a>
     {% else %}
-      <span class="text-sm text-[var(--ink-secondary)]">
+      <a href="{% if nav_role == 'librarian' or nav_role == 'admin' %}/admin/{% else %}/account/{% endif %}" class="rounded-md px-2 py-1 text-sm text-[var(--ink-secondary)] no-underline hover:bg-[var(--paper-recessed)] hover:text-[var(--ink-primary)]">
         {% if nav_role == "reader" %}Читатель{% elif nav_role == "librarian" %}Библиотекарь{% elif nav_role == "admin" %}Администратор{% endif %}:
         <strong class="text-[var(--ink-primary)]">{% firstof ui_username request.user.get_username "demo_reader" %}</strong>
-      </span>
+      </a>
       {% include "includes/_logout_form.html" %}
     {% endif %}
   </div>
