@@ -1,5 +1,5 @@
-<div class="rounded-xl border border-slate-200 bg-white p-5" role="status">
-  <h2 id="catalog-results-title" tabindex="-1" data-form-feedback-target="status"{% if autofocus %} data-autofocus="true"{% endif %} class="m-0 text-lg font-bold text-slate-900">Ничего не найдено</h2>
-  <p class="mt-1 mb-3 text-sm text-slate-600">По выбранным условиям книг нет.{% if category_invalid %} Значение фильтра категории некорректно — выберите категорию из списка.{% endif %}</p>
-  <a href="{% url 'catalog:list' %}" class="btn btn-outline btn-sm min-h-10 bg-white">Сбросить фильтры</a>
+<div class="editorial-surface p-6" role="status">
+  <h2 id="catalog-results-title" tabindex="-1" data-form-feedback-target="status"{% if autofocus %} data-autofocus="true"{% endif %} class="font-editorial m-0 text-xl font-bold text-[var(--ink-primary)]">Ничего не найдено</h2>
+  <p class="mt-1.5 mb-4 text-sm text-[var(--ink-secondary)]">По выбранным условиям книг нет.{% if category_invalid %} Значение фильтра категории некорректно — выберите категорию из списка.{% endif %}</p>
+  <a href="{% url 'catalog:list' %}" class="btn btn-outline btn-sm min-h-10">Сбросить фильтры</a>
 </div>

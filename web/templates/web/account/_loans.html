@@ -3,8 +3,8 @@
     {% include "web/account/_loans_error.html" %}
   {% else %}
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="m-0 text-sm text-slate-600">Активных: <strong>{{ active_count }}</strong> · Просрочено: <strong>{{ overdue_count }}</strong> · История: <strong>{{ history_count }}</strong></p>
-      <button type="button" class="btn btn-outline btn-sm min-h-10 bg-white"
+      <p class="tabular m-0 text-sm text-[var(--ink-secondary)]">Активных: <strong class="text-[var(--ink-primary)]">{{ active_count }}</strong> · Просрочено: <strong class="text-[var(--ink-primary)]">{{ overdue_count }}</strong> · История: <strong class="text-[var(--ink-primary)]">{{ history_count }}</strong></p>
+      <button type="button" class="btn btn-outline btn-sm min-h-10"
               hx-get="{% url 'web:account:loans' %}"
               hx-target="#account-content" hx-swap="outerHTML"
               hx-push-url="false"

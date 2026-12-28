@@ -4,13 +4,13 @@
 
 {% block content %}
   <div class="mx-auto max-w-3xl space-y-5">
-    <header>
-      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">152-ФЗ · УЗ-4</p>
-      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+    <header class="border-b border-[var(--rule-hairline)] pb-4">
+      <p class="editorial-kicker m-0">152-ФЗ · УЗ-4</p>
+      <h1 class="mt-1.5 text-[clamp(1.75rem,2.5vw,2.3rem)] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
         Политика обработки персональных данных
       </h1>
     </header>
-    <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+    <article class="editorial-surface p-5 sm:p-7">
       {% include "includes/_privacy_policy_content.html" %}
     </article>
   </div>

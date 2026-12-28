@@ -9,12 +9,12 @@
   {% vite_assets %}
   {% block head %}{% endblock %}
 </head>
-<body class="flex min-h-screen flex-col bg-slate-100 text-slate-900 antialiased" data-controller="privacy-dialog" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-slate-900 focus:shadow-lg">Перейти к содержанию</a>
+<body class="flex min-h-screen flex-col bg-[var(--paper-canvas)] text-[var(--ink-primary)]" data-controller="privacy-dialog" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--paper-surface)] focus:px-4 focus:py-2 focus:text-[var(--ink-primary)] focus:shadow-lg">Перейти к содержанию</a>
 
   {% include "includes/_header.html" %}
 
-  <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-10 sm:px-6">
+  <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-[1280px] flex-1 px-4 pt-8 pb-12 sm:px-6">
     {% include "includes/_messages.html" %}
     {% block content %}{% endblock %}
   </main>
