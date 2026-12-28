@@ -9,7 +9,7 @@
   {% vite_assets %}
   {% block head %}{% endblock %}
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-900 antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="min-h-screen bg-slate-100 text-slate-900 antialiased" data-controller="privacy-dialog" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-slate-900 focus:shadow-lg">Перейти к содержанию</a>
 
   {% include "includes/_header.html" %}
@@ -20,6 +20,7 @@
   </main>
 
   {% include "includes/_footer.html" %}
+  {% include "includes/_privacy_dialog.html" %}
 
   <div id="ui-live-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   {% block scripts %}{% endblock %}

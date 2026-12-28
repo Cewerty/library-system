@@ -69,8 +69,8 @@ if [[ "$BACKUP_OFFSITE_REQUIRED" == "true" ]]; then
     echo "BACKUP_OFFSITE_REMOTE must be configured when BACKUP_OFFSITE_REQUIRED=true" >&2
     exit 2
   fi
-elif [[ "$ALLOW_LOCAL" -ne 1 ]]; then
-  echo "BACKUP_OFFSITE_REQUIRED=false is only allowed for the local test profile" >&2
+elif [[ "$ALLOW_LOCAL" -ne 1 && "${BACKUP_OFFSITE_RISK_ACCEPTED:-false}" != "true" ]]; then
+  echo "BACKUP_OFFSITE_REQUIRED=false in production requires BACKUP_OFFSITE_RISK_ACCEPTED=true (see ADR-0021) or --allow-local-profile" >&2
   exit 2
 fi
 
@@ -79,5 +79,15 @@ if [[ "${APP_DOMAIN}" == "localhost" && "$ALLOW_LOCAL" -ne 1 ]]; then
   exit 2
 fi
 
-printf '{"event":"env_check","status":"ok","profile":"%s"}\n' \
-  "$([[ "$ALLOW_LOCAL" -eq 1 ]] && echo local-test || echo production)"
+OFFSITE_MODE="required"
+if [[ "$BACKUP_OFFSITE_REQUIRED" != "true" ]]; then
+  if [[ "$ALLOW_LOCAL" -eq 1 ]]; then
+    OFFSITE_MODE="local_profile_only"
+  else
+    OFFSITE_MODE="local_only_risk_accepted"
+  fi
+fi
+
+printf '{"event":"env_check","status":"ok","profile":"%s","backup_offsite":"%s"}\n' \
+  "$([[ "$ALLOW_LOCAL" -eq 1 ]] && echo local-test || echo production)" \
+  "$OFFSITE_MODE"

@@ -132,6 +132,11 @@ def recovery_reference_view(request: HttpRequest) -> HttpResponse:
     )
 
 
+@require_GET
+def privacy_policy_view(request: HttpRequest) -> HttpResponse:
+    return render(request, "web/privacy.html")
+
+
 def error_403(request: HttpRequest, exception: Exception | None = None) -> HttpResponse:
     del exception
     return render(request, "403.html", status=403)

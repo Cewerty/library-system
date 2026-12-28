@@ -1,0 +1,57 @@
+# Container Caddyfile behind a host TLS reverse proxy (shared VPS mode).
+# TLS is terminated by the host Nginx/Caddy on 80/443 and forwarded to
+# 127.0.0.1:${OPS_HTTP_PORT:-18080}. This Caddy instance serves /static/* and
+# normalizes forwarding headers to a single trusted client IP for Django's
+# TrustedProxyMiddleware (ADR-0006/ADR-0010).
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static {$HOST_PROXY_TRUSTED_CIDRS:private_ranges}
+		trusted_proxies_strict
+	}
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+}
+
+:80 {
+	encode zstd gzip
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Collected Django static files live on the shared static_data volume.
+	handle /static/* {
+		root * /srv
+		header Cache-Control "public, max-age=3600"
+		file_server
+	}
+
+	handle {
+		reverse_proxy app:8000 {
+			# Pass exactly one validated client IP so TrustedProxyMiddleware
+			# accepts it for rate limiting and audit/logging.
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Proto {http.request.header.X-Forwarded-Proto}
+			header_up X-Forwarded-Host {host}
+			header_up -Forwarded
+			header_up -X-Real-IP
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+}

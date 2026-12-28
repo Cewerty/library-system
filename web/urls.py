@@ -7,6 +7,7 @@ app_name = "web"
 
 urlpatterns = [
     path("", RedirectView.as_view(url="/catalog/", permanent=False), name="home"),
+    path("privacy/", views.privacy_policy_view, name="privacy"),
     path("", include("accounts.urls")),
     path("", include("web.account_urls")),
     path("ui/reference/", views.reference_form_view, name="ui_reference"),
