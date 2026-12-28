@@ -35,5 +35,6 @@
 | [0019](0019-fnd-04-url-and-ui-decisions.md) | URL-маршруты и решения UI-контракта FND-04 | Accepted | 17-12-2026 |
 | [0020](0020-structured-logging-contract.md) | Контракт структурированного логирования (Sreda Media v1) | Accepted | 19-12-2026 |
 | [0021](0021-local-only-backup-risk-acceptance.md) | Временное принятие риска локального backup PostgreSQL без off-site | Accepted | 29-12-2026 |
+| [0022](0022-postgresql-russian-fts-and-trgm.md) | Полнотекстовый и нечёткий поиск на русском языке в PostgreSQL 18 (russian FTS + pg_trgm) | Accepted | 29-12-2026 |
 
 Открытые архитектурные вопросы A-OPEN-01..06 находятся в [ARCHITECTURE.md](../ARCHITECTURE.md). Их перечисление здесь не означает принятие решения. Продуктовые решения DEC-01..07 зафиксированы в [PRD](../PRD.md).
