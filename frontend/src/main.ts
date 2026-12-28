@@ -4,10 +4,12 @@ import { Application } from "@hotwired/stimulus";
 import htmx from "htmx.org";
 
 import FormFeedbackController from "./controllers/form_feedback_controller";
+import PrivacyDialogController from "./controllers/privacy_dialog_controller";
 
 const application = Application.start();
 application.debug = import.meta.env.DEV;
 application.register("form-feedback", FormFeedbackController);
+application.register("privacy-dialog", PrivacyDialogController);
 
 const csrfMeta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
 const body = document.body;

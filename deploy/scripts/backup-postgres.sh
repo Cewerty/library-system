@@ -71,6 +71,9 @@ SIZE="$(stat -c %s "$OUT_FILE")"
 
 STAGE="offsite"
 OFFSITE_STATUS="local_profile_only"
+if [[ "$BACKUP_OFFSITE_REQUIRED" != "true" && "${BACKUP_OFFSITE_RISK_ACCEPTED:-false}" == "true" ]]; then
+  OFFSITE_STATUS="local_only_risk_accepted"
+fi
 OFFSITE_UPLOADED=false
 OFFSITE_VERIFIED=false
 REMOTE_BASE="${BACKUP_OFFSITE_REMOTE%/}"

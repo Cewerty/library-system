@@ -1,0 +1,31 @@
+<dialog id="privacy-dialog"
+        data-privacy-dialog-target="dialog"
+        data-action="click->privacy-dialog#backdropClick"
+        aria-labelledby="privacy-dialog-title"
+        class="m-auto w-[min(92vw,44rem)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50">
+  <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+    <div>
+      <h2 id="privacy-dialog-title" class="m-0 text-lg font-bold text-slate-900">
+        Политика обработки персональных данных
+      </h2>
+      <p class="mt-0.5 text-xs text-slate-500">152-ФЗ · УЗ-4 · Студенческий клуб «Среда» (СИЭУиП)</p>
+    </div>
+    <button type="button"
+            data-action="click->privacy-dialog#close"
+            aria-label="Закрыть окно политики"
+            class="btn btn-ghost btn-sm min-h-9 min-w-9 px-2 text-lg leading-none text-slate-600">
+      ×
+    </button>
+  </div>
+  <div class="max-h-[70vh] overflow-y-auto px-5 py-4" tabindex="0">
+    {% include "includes/_privacy_policy_content.html" %}
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3">
+    <a href="{% url 'web:privacy' %}" class="link text-xs font-medium text-blue-800">Открыть на отдельной странице</a>
+    <button type="button"
+            data-action="click->privacy-dialog#close"
+            class="btn btn-primary btn-sm min-h-9">
+      Понятно
+    </button>
+  </div>
+</dialog>

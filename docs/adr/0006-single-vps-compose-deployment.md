@@ -20,7 +20,7 @@
 2. Gunicorn запускает Django по синхронной модели ADR-0004; restart policies, health/readiness, resource limits и log rotation обязательны.
 3. PostgreSQL доступен только внутри контура, данные — на persistent volume, runtime credentials отдельные и не в Git.
 4. Уточнено 15-12-2026 ADR-0010: тот же Compose включает Valkey только для security rate limiting, с internal network, AOF everysec + volume, bounded maxmemory/noeviction и fail-closed login/registration. Valkey не становится брокером или хранилищем предметного состояния; off-site backup counters не требуется.
-5. `pg_dump` выполняется системным планировщиком не реже цели RPO; копии хранятся вне VPS, restore проверяется на изолированной БД.
+5. `pg_dump` выполняется системным планировщиком не реже цели RPO; копии хранятся вне VPS, restore проверяется на изолированной БД. (Исключение для первого запуска с явным принятием риска локального backup зафиксировано в [ADR 0021](0021-local-only-backup-risk-acceptance.md).)
 6. GitHub Actions выполняет checks и контролируемый deployment; Ansible provisioning — P1.
 7. Внешние uptime/error monitoring используются при наличии; тяжёлый observability stack на VPS не устанавливается.
 

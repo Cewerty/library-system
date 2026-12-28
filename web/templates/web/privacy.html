@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Политика обработки персональных данных · Учебная библиотека «Ориентир»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-3xl space-y-5">
+    <header>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">152-ФЗ · УЗ-4</p>
+      <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+        Политика обработки персональных данных
+      </h1>
+    </header>
+    <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+      {% include "includes/_privacy_policy_content.html" %}
+    </article>
+  </div>
+{% endblock %}

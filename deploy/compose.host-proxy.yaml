@@ -1,0 +1,23 @@
+# Host reverse-proxy override for shared VPS deployments (e.g. club-server).
+# Combine with compose.production.yaml and an explicit project:
+#   docker compose --env-file /etc/library/ops.env \
+#     -f compose.production.yaml -f deploy/compose.host-proxy.yaml \
+#     -p library-prod ...
+#
+# Removes host 80/443 bindings and ACME from container Caddy, publishing HTTP
+# only on 127.0.0.1:${OPS_HTTP_PORT:-18080}:80. Host Nginx/Caddy terminates TLS
+# for https://library-system.sr3da.ru/ and forwards traffic to that loopback
+# port. Requires Docker Compose >= 2.24 for the `!override` tag.
+services:
+  caddy:
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
+      CADDY_TLS: ${CADDY_TLS:-internal}
+      HOST_PROXY_TRUSTED_CIDRS: ${HOST_PROXY_TRUSTED_CIDRS:-private_ranges}
+    volumes: !override
+      - ./deploy/caddy/Caddyfile.host-proxy:/etc/caddy/Caddyfile:ro
+      - static_data:/srv/static:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports: !override
+      - "127.0.0.1:${OPS_HTTP_PORT:-18080}:80"
