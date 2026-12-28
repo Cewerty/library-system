@@ -31,7 +31,7 @@ from catalog.models import Author, Book, Category
 _ICU_COLLATION = "und-x-icu"
 _FTS_CONFIG = "russian"
 _TRGM_MIN_LEN = 4
-_TRGM_MAX_LEN = 128
+_TRGM_MAX_LEN = 64
 _TRGM_WORD_SIMILARITY_THRESHOLD = 0.35
 
 
@@ -102,7 +102,7 @@ def search_book_ids(
         search_query = SearchQuery(q, config=_FTS_CONFIG, search_type="plain")
         title_vector = SearchVector("title", config=_FTS_CONFIG)
         author_vector = SearchVector("name", config=_FTS_CONFIG)
-        use_trgm = _TRGM_MIN_LEN <= len(q) <= _TRGM_MAX_LEN
+        use_trgm = " " not in q and _TRGM_MIN_LEN <= len(q) <= _TRGM_MAX_LEN
 
         author_exact_match = Exists(
             Author.objects.alias(_name_ci=Collate("name", _ICU_COLLATION)).filter(
