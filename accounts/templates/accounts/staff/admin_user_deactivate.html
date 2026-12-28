@@ -47,12 +47,12 @@
     <form method="post" action="{% url 'admin:accounts_user_deactivate' target.pk %}" class="space-y-4">
       {% csrf_token %}
       <label class="flex items-start gap-2">
-        <input type="checkbox" name="confirm" value="yes" required class="checkbox checkbox-warning mt-1">
+        <input type="checkbox" name="confirm" value="yes" required class="mt-1 h-4 w-4">
         <span>Подтверждаю деактивацию. Все ранее выданные сессии пользователя перестанут действовать.</span>
       </label>
       <div class="flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-warning min-h-10">Подтвердить деактивацию</button>
-        <a href="{% url 'admin:accounts_user_change' target.pk %}" class="btn btn-outline min-h-10">Отмена</a>
+        <button type="submit" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-transparent bg-orange-600 px-3 py-2 text-center font-medium text-white hover:bg-orange-600/80">Подтвердить деактивацию</button>
+        <a href="{% url 'admin:accounts_user_change' target.pk %}" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-base-200 bg-white px-3 py-2 text-center font-medium text-important shadow-xs hover:bg-base-100/80 dark:border-base-700 dark:bg-transparent dark:hover:bg-base-800/80">Отмена</a>
       </div>
     </form>
   </div>

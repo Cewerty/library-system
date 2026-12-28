@@ -19,6 +19,7 @@ from django.shortcuts import redirect, render
 from django.urls import URLPattern, path, reverse
 from django.utils import timezone
 from unfold.admin import ModelAdmin  # pyright: ignore[reportMissingTypeStubs]
+from unfold.widgets import BASE_INPUT_CLASSES  # pyright: ignore[reportMissingTypeStubs]
 
 from accounts.admin_site import (
     ADMIN_STAFF_ROLES,
@@ -43,6 +44,7 @@ class RecoveryCodeIssueForm(forms.Form):
                 "autocomplete": "off",
                 "autocapitalize": "none",
                 "spellcheck": "false",
+                "class": " ".join(BASE_INPUT_CLASSES),
             }
         ),
         error_messages={"required": "Введите имя пользователя."},

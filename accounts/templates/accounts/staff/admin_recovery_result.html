@@ -25,11 +25,11 @@
     </section>
 
     <div class="flex flex-wrap gap-2">
-      <a href="{% url 'admin:accounts_user_recovery_code' %}" class="btn btn-primary min-h-10">Выдать ещё один код</a>
+      <a href="{% url 'admin:accounts_user_recovery_code' %}" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-transparent bg-primary-600 px-3 py-2 text-center font-medium text-white hover:bg-primary-600/80">Выдать ещё один код</a>
       {% if can_view_target_user %}
-        <a href="{% url 'admin:accounts_user_change' target_user.pk %}" class="btn btn-outline min-h-10">К пользователю</a>
+        <a href="{% url 'admin:accounts_user_change' target_user.pk %}" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-base-200 bg-white px-3 py-2 text-center font-medium text-important shadow-xs hover:bg-base-100/80 dark:border-base-700 dark:bg-transparent dark:hover:bg-base-800/80">К пользователю</a>
       {% endif %}
-      <a href="{% url 'admin:index' %}" class="btn btn-outline min-h-10">В панель управления</a>
+      <a href="{% url 'admin:index' %}" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-base-200 bg-white px-3 py-2 text-center font-medium text-important shadow-xs hover:bg-base-100/80 dark:border-base-700 dark:bg-transparent dark:hover:bg-base-800/80">В панель управления</a>
     </div>
   </div>
 {% endblock %}

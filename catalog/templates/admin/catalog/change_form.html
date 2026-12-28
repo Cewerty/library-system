@@ -9,12 +9,12 @@
             {% if staff_is_archived %}
                 <form method="post" action="{{ staff_restore_url }}">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-outline">Восстановить</button>
+                    <button type="submit" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-base-200 bg-white px-3 py-2 text-center font-medium text-important shadow-xs hover:bg-base-100/80 dark:border-base-700 dark:bg-transparent dark:hover:bg-base-800/80">Восстановить</button>
                 </form>
             {% else %}
                 <form method="post" action="{{ staff_archive_url }}">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-outline">Архивировать</button>
+                    <button type="submit" class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-base-200 bg-white px-3 py-2 text-center font-medium text-important shadow-xs hover:bg-base-100/80 dark:border-base-700 dark:bg-transparent dark:hover:bg-base-800/80">Архивировать</button>
                 </form>
             {% endif %}
 
@@ -24,12 +24,12 @@
                     <form method="post" action="{{ staff_status_url }}">
                         {% csrf_token %}
                         <label for="id_booking_status_target" class="mb-1 block text-sm">Новый статус</label>
-                        <select id="id_booking_status_target" name="target_status" class="select">
+                        <select id="id_booking_status_target" name="target_status" class="min-w-20 rounded-default border border-base-200 bg-white px-3 py-2 text-sm font-medium text-font-default-light shadow-xs focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 dark:border-base-700 dark:bg-base-900 dark:text-font-default-dark">
                             {% for value, label in staff_status_choices %}
                                 <option value="{{ value }}"{% if value == staff_status_value %} selected{% endif %}>{{ label }}</option>
                             {% endfor %}
                         </select>
-                        <button type="submit" class="btn btn-outline mt-2">Изменить статус</button>
+                        <button type="submit" class="mt-2 inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-base-200 bg-white px-3 py-2 text-center font-medium text-important shadow-xs hover:bg-base-100/80 dark:border-base-700 dark:bg-transparent dark:hover:bg-base-800/80">Изменить статус</button>
                     </form>
                 </div>
             {% endif %}

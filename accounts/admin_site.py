@@ -30,6 +30,7 @@ from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_protect
 from unfold.sites import UnfoldAdminSite  # pyright: ignore[reportMissingTypeStubs]
+from unfold.widgets import BASE_INPUT_CLASSES  # pyright: ignore[reportMissingTypeStubs]
 
 from accounts.access import FORCED_SESSION_MESSAGE, GENERIC_LOGIN_FAILED
 from accounts.forms import LoginForm
@@ -112,6 +113,16 @@ def resolve_admin_staff_user(request: HttpRequest) -> User | None:
     if role is None or role not in ADMIN_STAFF_ROLES:
         return None
     return fresh
+
+
+class StaffLoginForm(LoginForm):
+    """LoginForm styled with Unfold input classes for /admin/login/."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        input_classes = " ".join(BASE_INPUT_CLASSES)
+        self.fields["username"].widget.attrs["class"] = input_classes
+        self.fields["password"].widget.attrs["class"] = input_classes
 
 
 class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeStubs]
@@ -243,7 +254,7 @@ class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeS
                 response = render(request, "accounts/service_unavailable.html", status=503)
                 response["Cache-Control"] = "no-store"
                 return response
-            form = LoginForm(request.POST)
+            form = StaffLoginForm(request.POST)
             if form.is_valid():
                 if self._authenticate_and_login_staff(
                     request,
@@ -255,7 +266,7 @@ class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeS
                     return response
                 form.add_error(None, GENERIC_LOGIN_FAILED)
         else:
-            form = LoginForm(initial={"next": next_url or ""})
+            form = StaffLoginForm(initial={"next": next_url or ""})
 
         context: dict[str, Any] = {
             **self.each_context(request),
