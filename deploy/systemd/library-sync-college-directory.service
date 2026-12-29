@@ -8,6 +8,7 @@ After=network-online.target docker.service
 Type=oneshot
 User=root
 WorkingDirectory=/opt/library
+Environment=OPS_ENV_FILE=/etc/library/ops.env
 EnvironmentFile=/etc/library/ops.env
 ExecStart=/opt/library/deploy/scripts/run-manage.sh sync_college_directory
 TimeoutStartSec=5min

@@ -27,6 +27,13 @@ load_ops_env() {
 init_ops_compose() {
   local project="$1"
   local env_file="${OPS_ENV_FILE:-$DEFAULT_ENV_FILE}"
+  if [[ -z "${APP_RELEASE_SHA:-}" ]] && command -v git >/dev/null 2>&1; then
+    local head_sha
+    head_sha="$(git -c safe.directory="$ROOT_DIR" -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null || true)"
+    if [[ -n "$head_sha" ]]; then
+      export APP_RELEASE_SHA="$head_sha"
+    fi
+  fi
   OPS_COMPOSE=(
     docker compose
     --env-file "$env_file"
