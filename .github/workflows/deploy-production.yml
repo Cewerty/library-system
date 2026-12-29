@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "Accepted integration/mvp commit SHA (40 lowercase hex, for manual deploy/rollback)"
-        required: true
+        description: "Accepted integration/mvp commit SHA (40 hex; empty = latest green SHA)"
+        required: false
         type: string
 
 permissions:
@@ -26,14 +26,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Validate SHA and verify successful CI on integration/mvp
+        id: target
         env:
-          SHA: ${{ inputs.sha }}
+          INPUT_SHA: ${{ inputs.sha }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          if [[ -z "${INPUT_SHA:-}" ]]; then
+            SHA="$(gh run list --repo "$REPO" --workflow ci.yml \
+              --branch integration/mvp --status success \
+              --json headSha,conclusion --limit 1 --jq '.[0].headSha // empty')"
+          else
+            SHA="$INPUT_SHA"
+          fi
           if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "SHA must be 40 lowercase hex characters" >&2
+            echo "SHA must be 40 lowercase hex characters (or empty for latest green integration/mvp)" >&2
             exit 1
           fi
           runs="$(gh run list --repo "$REPO" --workflow ci.yml \
@@ -41,11 +49,12 @@ jobs:
             --json headSha,conclusion --limit 5)"
           echo "$runs" | jq -e --arg sha "$SHA" \
             'length > 0 and all(.headSha == $sha and .conclusion == "success")' > /dev/null
-          echo "CI success confirmed for accepted SHA"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "CI success confirmed for accepted SHA: $SHA"
 
       - name: Deploy accepted SHA over SSH
         env:
-          SHA: ${{ inputs.sha }}
+          SHA: ${{ steps.target.outputs.sha }}
           PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
           PRODUCTION_USER: ${{ secrets.PRODUCTION_USER }}
           PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
