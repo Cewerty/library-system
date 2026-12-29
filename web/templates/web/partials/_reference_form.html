@@ -1,0 +1,38 @@
+{% load crispy_forms_tags %}
+<div id="reference-form-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if form.errors %}true{% else %}false{% endif %}">
+  {% if submitted %}
+    <div id="reference-form-success" data-form-feedback-target="status" data-autofocus="true" role="status" tabindex="-1" class="alert mb-4 items-start border border-emerald-300 bg-emerald-50 text-sm text-emerald-950">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+      <div>
+        <p class="m-0 font-semibold">Форма успешно отправлена</p>
+        <p class="mt-0.5 mb-0">Эталонная форма не сохраняет данные: это UI smoke-фикстура FND-04.</p>
+      </div>
+    </div>
+  {% else %}
+    <p id="reference-form-status" data-form-feedback-target="status" class="sr-only" role="status" aria-live="polite"></p>
+  {% endif %}
+
+  <form method="post" action="{% url 'web:ui_reference' %}"
+        hx-post="{% url 'web:ui_reference' %}"
+        hx-target="#reference-form-region" hx-swap="outerHTML"
+        hx-indicator="#reference-form-indicator"
+        hx-disabled-elt="find button[type=submit]"
+        hx-sync="this:drop"
+        data-action="submit->form-feedback#guardSubmit htmx:beforeRequest->form-feedback#handleBeforeRequest htmx:afterRequest->form-feedback#handleAfterRequest htmx:afterSwap->form-feedback#handleAfterSwap"
+        novalidate aria-label="Эталонная форма UI">
+    {% csrf_token %}
+    {% include "includes/_form_errors.html" with summary_id="reference-form-errors" %}
+    <div class="space-y-1">
+      {% for field in form %}
+        {{ field|as_crispy_field }}
+      {% endfor %}
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn btn-primary min-h-11" data-form-feedback-target="submit" data-form-feedback-loading-label="Отправляем…">Отправить форму</button>
+      <span id="reference-form-indicator" class="htmx-indicator items-center gap-2 text-sm text-slate-600" role="status">
+        <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+        Отправляем…
+      </span>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет · Библиотечная система клуба «Среда»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-4xl space-y-6" hx-history="false">
+    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--rule-hairline)] pb-4">
+      <div>
+        <p class="editorial-kicker m-0">Личный кабинет</p>
+        <h1 class="mt-1 text-[clamp(1.75rem,2.5vw,2.3rem)] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">Мои займы</h1>
+      </div>
+      <a href="/catalog/" class="btn btn-outline btn-sm min-h-10">В каталог</a>
+    </header>
+
+    <section class="editorial-surface p-5 sm:p-6" aria-labelledby="profile-title">
+      <h2 id="profile-title" class="m-0 text-lg font-bold text-[var(--ink-primary)]">Профиль</h2>
+      <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">Имя пользователя</dt>
+          <dd class="break-anywhere m-0 mt-0.5 font-semibold text-[var(--ink-primary)]">{{ profile_user.username }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">Роль</dt>
+          <dd class="m-0 mt-0.5 font-semibold text-[var(--ink-primary)]">{{ profile_role_label }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">Фамилия, имя, отчество</dt>
+          <dd class="break-anywhere m-0 mt-0.5 font-semibold text-[var(--ink-primary)]">{{ profile_user.last_name }} {{ profile_user.first_name }}{% if profile_user.patronymic %} {{ profile_user.patronymic }}{% endif %}</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">Отделение / корпус и группа</dt>
+          <dd class="break-anywhere m-0 mt-0.5 font-semibold text-[var(--ink-primary)]">{{ profile_user.faculty }}, {{ profile_user.group }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="editorial-surface p-5 sm:p-6" aria-labelledby="loans-title">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <h2 id="loans-title" class="m-0 text-lg font-bold text-[var(--ink-primary)]">Займы и история</h2>
+      </div>
+      {% include "web/account/_loans.html" %}
+    </section>
+  </div>
+{% endblock %}

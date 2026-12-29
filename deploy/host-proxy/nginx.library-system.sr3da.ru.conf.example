@@ -1,0 +1,33 @@
+# Example host Nginx site config for club-server.
+# Adjust ssl_certificate paths (e.g. certbot) and upstream port if OPS_HTTP_PORT differs.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name library-system.sr3da.ru;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name library-system.sr3da.ru;
+
+    ssl_certificate     /etc/letsencrypt/live/library-system.sr3da.ru/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/library-system.sr3da.ru/privkey.pem;
+
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:18082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Overwrite client-supplied forwarding headers with connection facts.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Real-IP "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 35s;
+    }
+}

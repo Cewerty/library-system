@@ -1,0 +1,15 @@
+[Unit]
+Description=OPS-01 backup age/integrity/off-site health check
+Documentation=file:/opt/library/deploy/runbook.md
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/library
+Environment=OPS_ENV_FILE=/etc/library/ops.env
+EnvironmentFile=/etc/library/ops.env
+ExecStart=/opt/library/deploy/scripts/backup-health.sh
+TimeoutStartSec=5min
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,33 @@
+{% extends "unfold/layouts/unauthenticated.html" %}
+{% load i18n static unfold %}
+
+{% block title %}{{ title }} | {{ site_title|default:"Библиотечная система клуба «Среда»" }}{% endblock %}
+
+{% block content %}
+  {% include "unfold/helpers/unauthenticated_title.html" with title=site_title|default:"Библиотечная система клуба «Среда»" subtitle="Панель управления" %}
+
+  {% include "unfold/helpers/messages.html" %}
+
+  {% if form.errors %}
+    <div role="alert" class="mb-4 rounded-default border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+      {% for error in form.non_field_errors %}
+        <p class="m-0">{{ error }}</p>
+      {% endfor %}
+      <p class="m-0">Проверьте введённые данные и попробуйте снова.</p>
+    </div>
+  {% endif %}
+
+  <form action="{{ app_path }}" method="post" id="login-form" novalidate>
+    {% csrf_token %}
+    {% include "unfold/helpers/field.html" with field=form.username %}
+    {% include "unfold/helpers/field.html" with field=form.password %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="mt-6">
+      <button type="submit" class="inline-flex w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-default border border-transparent bg-primary-600 px-3 py-2 text-center font-medium text-white hover:bg-primary-600/80">Войти</button>
+    </div>
+  </form>
+
+  <p class="mt-4 text-sm text-base-600 dark:text-base-400">
+    Вход в панель управления доступен только сотрудникам с активной учётной записью.
+  </p>
+{% endblock %}

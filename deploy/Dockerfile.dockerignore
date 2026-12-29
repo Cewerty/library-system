@@ -1,0 +1,36 @@
+# BuildKit Dockerfile-specific ignore file for deploy/Dockerfile.
+# Patterns are relative to the repository root (build context).
+.git
+.gitignore
+.github
+.env
+.env.*
+**/.env
+**/.env.*
+.venv
+**/.venv
+**/__pycache__
+**/*.py[cod]
+node_modules
+**/node_modules
+static/dist
+staticfiles
+.pytest_cache
+.ruff_cache
+.coverage
+.coverage.*
+htmlcov
+requirements-audit.txt
+.artifacts
+test-results
+playwright-report
+blob-report
+docs
+design
+tests
+deploy/.artifacts
+deploy/backups
+deploy/.env*
+deploy/proposals
+deploy/workflows
+deploy/systemd

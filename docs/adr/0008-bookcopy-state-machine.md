@@ -15,7 +15,7 @@ BookCopy имеет состояния OK, DAMAGED, LOST и WRITTEN_OFF с ог�
 ### Детали реализации
 
 1. Разрешены OK → DAMAGED/LOST/WRITTEN_OFF, DAMAGED → OK/LOST/WRITTEN_OFF, LOST → OK/DAMAGED/WRITTEN_OFF; из WRITTEN_OFF обычных переходов нет.
-2. При ACTIVE займе статус меняется только возвратом (OK или DAMAGED) либо потерей (LOST) через service.
+2. При ACTIVE займе статус меняется только возвратом (OK или DAMAGED) либо потерей (LOST) через service. Компенсация ошибочного возврата (`return reversal`) всегда возвращает BookCopy в OK, включая случай исходного возврата с DAMAGED, поскольку до ошибочного возврата при ACTIVE займе экземпляр мог быть только OK.
 3. Сервис объединяет переход, изменения Loan, AuditEvent и необходимые блокировки в одной транзакции.
 4. Библиотека не заменяет серверные permission checks и не разрешает прямое редактирование статуса через Admin.
 5. ORM/PostgreSQL остаются persistence и последней линией защиты инвариантов; ON_LOAN отдельно не хранится.

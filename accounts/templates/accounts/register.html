@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация · Библиотечная система клуба «Среда»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-xl space-y-5">
+    <header>
+      <p class="editorial-kicker m-0">Новый читатель</p>
+      <h1 class="mt-1.5 text-[clamp(1.75rem,2.5vw,2.25rem)] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">Регистрация читателя</h1>
+      <p class="mt-2 text-sm text-[var(--ink-secondary)]">Самостоятельная регистрация создаёт аккаунт читателя. Подтверждение членства в клубе не требуется, письма не отправляются.</p>
+    </header>
+    <section class="editorial-surface p-5 sm:p-7" aria-labelledby="register-title">
+      <h2 id="register-title" class="m-0 text-lg font-bold text-[var(--ink-primary)]">Данные аккаунта</h2>
+      <div class="mt-4">
+        {% include "accounts/partials/_register_form.html" %}
+      </div>
+      <p class="mt-5 mb-0 border-t border-[var(--rule-hairline)] pt-4 text-sm text-[var(--ink-secondary)]">Уже есть аккаунт? <a href="{% url 'web:accounts:login' %}" class="editorial-link font-semibold">Войти</a></p>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,16 @@
+# Local isolated stand override for OPS-01.
+# Combine ONLY with compose.production.yaml and an explicit project:
+#   docker compose --env-file deploy/.env.local-test \
+#     -f compose.production.yaml -f deploy/compose.local-test.yaml \
+#     -p library-ops-01 ...
+# It publishes only Caddy, only on loopback ports 18104 and 18443, and uses
+# Caddy's local internal CA instead of ACME. Requires Docker Compose >= 2.24
+# for the `!override` ports tag (fails closed on older Compose).
+services:
+  caddy:
+    environment:
+      APP_DOMAIN: localhost
+      CADDY_TLS: internal
+    ports: !override
+      - "127.0.0.1:18104:80"
+      - "127.0.0.1:18443:443"

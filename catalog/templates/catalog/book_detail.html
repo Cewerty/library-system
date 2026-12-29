@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} · Библиотечная система клуба «Среда»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-4xl space-y-5">
+    <p class="m-0 text-sm"><a href="{% url 'catalog:list' %}" class="editorial-link font-semibold">← Назад в каталог</a></p>
+    <article class="editorial-surface overflow-hidden" aria-labelledby="book-detail-title">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule-hairline)] bg-[var(--paper-recessed)]/65 px-5 py-3.5 text-sm">
+        <span class="text-xs font-semibold tracking-wide text-[var(--ink-secondary)]">{{ book.category_name }}</span>
+        {% if available_count > 0 %}
+          <span class="badge avail-yes tabular h-auto gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-3.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+            Доступно: {{ available_count }} экз.
+          </span>
+        {% else %}
+          <span class="badge avail-no h-auto gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-3.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+            Нет свободных экземпляров
+          </span>
+        {% endif %}
+      </div>
+      <div class="p-5 sm:p-7">
+        <h1 id="book-detail-title" class="break-anywhere m-0 text-[clamp(1.6rem,2.4vw,2.2rem)] font-bold leading-tight tracking-[-0.02em] text-[var(--ink-primary)]">{{ book.title }}</h1>
+        <dl class="editorial-recessed m-0 mt-5 grid gap-4 p-4 text-sm sm:grid-cols-3">
+          <div class="min-w-0">
+            <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">Авторы</dt>
+            <dd class="break-anywhere m-0 mt-1 font-semibold text-[var(--ink-primary)]">{% if book.author_names %}{{ book.author_names|join:", " }}{% else %}Авторы не указаны{% endif %}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">Категория</dt>
+            <dd class="break-anywhere m-0 mt-1 font-semibold text-[var(--ink-primary)]">{{ book.category_name }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">ISBN</dt>
+            <dd class="isbn-code break-anywhere m-0 mt-1 font-semibold text-[var(--ink-primary)]">{% if book.isbn %}{{ book.isbn }}{% else %}ISBN не указан{% endif %}</dd>
+          </div>
+        </dl>
+        {% if available_count > 0 %}
+          <div class="mt-5 flex items-start gap-3 rounded-lg border border-[#86b99c] bg-[#e7f3ec] p-4 text-sm text-[#164430]">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
+            <div>
+              <p class="m-0"><strong>Есть свободные экземпляры.</strong> Книгу выдаёт библиотекарь при личном визите. Бронирование и очередь в этой версии не предусмотрены.</p>
+              <p class="tabular mt-1 mb-0">Доступно: {{ available_count }} экз.</p>
+            </div>
+          </div>
+        {% else %}
+          <div class="mt-5 flex items-start gap-3 rounded-lg border border-[#d99b9b] bg-[#faeaea] p-4 text-sm text-[#7d1d1d]">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+            <div>
+              <p class="m-0 font-semibold">Сейчас книгу взять нельзя</p>
+              <p class="mt-1 mb-0">Все экземпляры выданы или недоступны. Доступность обновится, когда экземпляр вернут — проверьте книгу позже.</p>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="{% url 'catalog:list' %}" class="btn btn-outline btn-sm min-h-10">Вернуться в каталог</a>
+          </div>
+        {% endif %}
+        <p class="mt-4 mb-0 text-xs text-[var(--ink-muted)]">Число доступных экземпляров меняется после выдачи и возврата.</p>
+      </div>
+    </article>
+  </div>
+{% endblock %}

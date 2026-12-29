@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Событие структурированного журнала v1",
+  "description": "Один объект на строку JSONL. Дополнительные поля определяет профиль операции.",
+  "type": "object",
+  "required": ["event", "component", "operation", "outcome", "timestamp", "environment", "release"],
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" }
+  },
+  "properties": {
+    "event": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)?$",
+      "not": { "pattern": "\\s" }
+    },
+    "component": { "$ref": "#/$defs/text" },
+    "operation": { "$ref": "#/$defs/text" },
+    "outcome": { "$ref": "#/$defs/text" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "environment": { "$ref": "#/$defs/text" },
+    "release": { "$ref": "#/$defs/text" },
+    "level": { "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] },
+    "elapsed_ms": { "type": "number", "minimum": 0 },
+    "request_id": { "$ref": "#/$defs/text", "description": "Одна попытка HTTP-запроса." },
+    "correlation_id": { "$ref": "#/$defs/text", "description": "Группа связанных операций или попыток." },
+    "trace_id": { "$ref": "#/$defs/text", "description": "Идентификатор распределённой трассы." },
+    "status_code": { "type": "integer", "minimum": 100, "maximum": 599 }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,74 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Accepted integration/mvp commit SHA (40 hex; empty = latest green SHA)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Controlled production deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://library-system.sr3da.ru
+    timeout-minutes: 30
+    steps:
+      - name: Validate SHA and verify successful CI on integration/mvp
+        id: target
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${INPUT_SHA:-}" ]]; then
+            SHA="$(gh run list --repo "$REPO" --workflow ci.yml \
+              --branch integration/mvp --status success \
+              --json headSha,conclusion --limit 1 --jq '.[0].headSha // empty')"
+          else
+            SHA="$INPUT_SHA"
+          fi
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "SHA must be 40 lowercase hex characters (or empty for latest green integration/mvp)" >&2
+            exit 1
+          fi
+          runs="$(gh run list --repo "$REPO" --workflow ci.yml \
+            --branch integration/mvp --commit "$SHA" --status success \
+            --json headSha,conclusion --limit 5)"
+          echo "$runs" | jq -e --arg sha "$SHA" \
+            'length > 0 and all(.headSha == $sha and .conclusion == "success")' > /dev/null
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "CI success confirmed for accepted SHA: $SHA"
+
+      - name: Deploy accepted SHA over SSH
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PRODUCTION_USER: ${{ secrets.PRODUCTION_USER }}
+          PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          PRODUCTION_KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$PRODUCTION_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$PRODUCTION_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy" "$RUNNER_TEMP/ssh/known_hosts"
+          ssh -i "$RUNNER_TEMP/ssh/id_deploy" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o BatchMode=yes \
+            "${PRODUCTION_USER}@${PRODUCTION_HOST}" \
+            "set -euo pipefail; cd /opt/library; git fetch --prune origin; git checkout --detach '${SHA}'; test \"\$(git rev-parse HEAD)\" = '${SHA}'; OPS_ENV_FILE=/etc/library/ops.env ./deploy/scripts/deploy.sh '${SHA}'"

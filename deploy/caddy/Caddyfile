@@ -1,0 +1,52 @@
+# Production Caddyfile: single public ingress (ADR-0006).
+# APP_DOMAIN and CADDY_TLS are supplied by Compose:
+#   production: APP_DOMAIN=<real host>, CADDY_TLS=<operator email for ACME>
+#   local test override: APP_DOMAIN=localhost, CADDY_TLS=internal
+{
+	admin off
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+}
+
+{$APP_DOMAIN:library.example.invalid} {
+	tls {$CADDY_TLS:ops@example.invalid}
+	encode zstd gzip
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Collected Django static files live on the shared static_data volume.
+	handle /static/* {
+		root * /srv
+		header Cache-Control "public, max-age=3600"
+		file_server
+	}
+
+	handle {
+		reverse_proxy app:8000 {
+			# Overwrite client-supplied forwarding metadata with connection facts.
+			# Only Caddy can reach app:8000 on the internal backend network.
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+			header_up -Forwarded
+			header_up -X-Real-IP
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+}

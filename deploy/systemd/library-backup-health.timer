@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly OPS-01 backup health check (delivery/age/integrity alerting)
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=library-backup-health.service
+
+[Install]
+WantedBy=timers.target

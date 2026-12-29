@@ -1,0 +1,30 @@
+<div id="reference-panel-region" data-controller="form-feedback" data-form-feedback-has-errors-value="{% if panel_error %}true{% else %}false{% endif %}">
+  {% if panel_error %}
+    <div id="reference-panel-error" data-form-feedback-target="summary" role="alert" tabindex="-1" data-feedback-message="Не удалось загрузить панель. Попробуйте повторить." class="alert items-start border border-red-300 bg-red-50 text-sm text-red-950">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mt-0.5 size-5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5m0 3h.01"/></svg>
+      <div>
+        <h3 class="m-0 text-base font-bold text-slate-900">Не удалось загрузить панель</h3>
+        <p class="mt-1 mb-3">Временная ошибка демо-данных. Повторите запрос вручную — автоматического повтора нет.</p>
+        <button type="button" class="btn btn-primary btn-sm min-h-10"
+                hx-get="{% url 'web:ui_reference_panel' %}?q={{ panel_q|urlencode }}"
+                hx-target="#reference-panel-region" hx-swap="outerHTML"
+                hx-indicator="#reference-panel-indicator" hx-disabled-elt="this">Повторить</button>
+      </div>
+    </div>
+  {% else %}
+    <div id="reference-panel-result" data-form-feedback-target="status" role="status" tabindex="-1"{% if panel_autofocus %} data-autofocus="true"{% endif %} class="rounded-xl border border-slate-200 bg-white p-4">
+      {% if panel_empty %}
+        <h3 class="m-0 text-base font-bold text-slate-900">Ничего не найдено</h3>
+        <p class="mt-1 mb-0 text-sm text-slate-600">По запросу <strong class="break-anywhere">«{{ panel_q }}»</strong> демо-записей нет. Измените запрос или сбросьте его.</p>
+      {% else %}
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="m-0 text-base font-bold text-slate-900">Результаты демо-панели</h3>
+          <span class="text-xs text-slate-500">Найдено: {{ panel_items|length }}</span>
+        </div>
+        <ul class="m-0 mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          {% for item in panel_items %}<li class="break-anywhere">{{ item }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

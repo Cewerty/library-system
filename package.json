@@ -1,0 +1,30 @@
+{
+  "name": "library-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:qa": "playwright test --config playwright.qa.config.ts",
+    "test:e2e:demo": "playwright test --config playwright.demo.config.ts"
+  },
+  "dependencies": {
+    "@hotwired/stimulus": "3.2.2",
+    "htmx.org": "2.0.11"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "daisyui": "5.8.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}

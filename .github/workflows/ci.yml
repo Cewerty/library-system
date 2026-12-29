@@ -1,0 +1,350 @@
+name: CI & CD
+
+on:
+  push:
+    branches: ["integration/mvp", "task/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Quality gate (PostgreSQL 18 + Valkey 9.2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      # Pull the same pinned digests as compose.yaml through Google's public
+      # Docker Hub mirror to avoid anonymous Docker Hub auth/rate limits on CI runners.
+      postgres:
+        image: mirror.gcr.io/library/postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+        env:
+          POSTGRES_DB: library_dev
+          POSTGRES_USER: library
+          POSTGRES_PASSWORD: ci-only-postgres-password
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U library -d library_dev"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      valkey:
+        image: mirror.gcr.io/valkey/valkey:9.2.2-alpine3.25@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+        ports:
+          - 127.0.0.1:6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ci-only-secret-key-that-is-long-enough-for-validation-1234567890
+      JWT_SECRET_KEY: ci-only-jwt-secret-key-that-is-at-least-32-bytes-long-0123456789
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:8000
+      DJANGO_TIME_ZONE: Asia/Yekaterinburg
+      POSTGRES_DB: library_dev
+      POSTGRES_TEST_DB: library_test
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: ci-only-postgres-password
+      POSTGRES_TEST_USER: library_test
+      POSTGRES_TEST_PASSWORD: ci-only-test-password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      VALKEY_URL: redis://127.0.0.1:6379/0
+      LOG_LEVEL: INFO
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.16"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: "1.46.0"
+
+      - name: Install pinned Go security tools
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies from lockfiles
+        run: just install
+
+      - name: Create isolated test role
+        run: |
+          uv run python - <<'PY'
+          import os
+
+          import psycopg
+          from psycopg import sql
+
+          with psycopg.connect(
+              host=os.environ["POSTGRES_HOST"],
+              port=os.environ["POSTGRES_PORT"],
+              dbname=os.environ["POSTGRES_DB"],
+              user=os.environ["POSTGRES_USER"],
+              password=os.environ["POSTGRES_PASSWORD"],
+              autocommit=True,
+          ) as connection, connection.cursor() as cursor:
+              cursor.execute(
+                  sql.SQL("CREATE ROLE library_test LOGIN PASSWORD {} CREATEDB").format(
+                      sql.Literal(os.environ["POSTGRES_TEST_PASSWORD"])
+                  )
+              )
+          PY
+
+      - name: Lint, typecheck, Django checks, frontend build
+        run: just check
+
+      - name: Apply migrations on clean PostgreSQL
+        run: just migrate
+
+      - name: Seed synthetic demo data (idempotency check)
+        run: |
+          just demo-seed
+          just demo-seed
+
+      - name: Run tests with real PostgreSQL and Valkey
+        run: just test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright UI smoke
+        run: just playwright
+
+      - name: Run QA Playwright E2E
+        run: just playwright-qa
+        env:
+          QA_E2E_DB: library_qa_e2e
+          QA_E2E_CONFIRM_TEST_DB: "1"
+          QA_E2E_PORT: "18443"
+
+      - name: Record automated demo video
+        run: just playwright-demo
+        env:
+          QA_E2E_DB: library_qa_e2e
+          QA_E2E_CONFIRM_TEST_DB: "1"
+          QA_E2E_PORT: "18443"
+
+      - name: Upload demo video artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: library-system-demo-video
+          path: test-results/demo-video/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Security, dependency and workflow checks
+        run: just security
+
+  production-static:
+    name: Production config static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate production Compose with synthetic env example
+        run: |
+          docker compose --env-file deploy/env.local-test.example \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 config --quiet
+      - name: Validate Caddyfile with pinned Caddy image
+        run: |
+          docker compose --env-file deploy/env.local-test.example \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 pull caddy
+          docker compose --env-file deploy/env.local-test.example \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 run --rm --no-deps caddy \
+            validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  ops-local-test:
+    name: OPS local-test production-profile stand
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    env:
+      APP_RELEASE_SHA: local-test
+      OPS_ENV_FILE: ${{ github.workspace }}/deploy/.env.local-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated local-test environment
+        run: |
+          cp deploy/env.local-test.example deploy/.env.local-test
+          chmod 600 deploy/.env.local-test
+          deploy/scripts/check-env.sh deploy/.env.local-test --allow-local-profile
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 config --quiet
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 pull caddy postgres valkey
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 run --rm --no-deps caddy \
+            validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Build image, run migrations and start production profile
+        run: |
+          COMPOSE=(docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01)
+          "${COMPOSE[@]}" build app
+          "${COMPOSE[@]}" up -d --wait postgres valkey
+          "${COMPOSE[@]}" run --rm --no-deps migrate
+          "${COMPOSE[@]}" run --rm --no-deps collectstatic
+          "${COMPOSE[@]}" up -d --wait app caddy
+          "${COMPOSE[@]}" run --rm --no-deps manage \
+            check --deploy --tag security --fail-level WARNING
+          "${COMPOSE[@]}" run --rm --no-deps manage \
+            check --deploy --fail-level WARNING
+      - name: Smoke, degradation, restart and persistence checks
+        run: |
+          COMPOSE=(docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01)
+          "${COMPOSE[@]}" exec -T app python - < deploy/scripts/seed-synthetic.py
+          curl -sk --retry 30 --retry-connrefused --retry-delay 1 \
+            https://localhost:18443/healthz > /dev/null
+          CA_DIR="$(mktemp -d)"
+          "${COMPOSE[@]}" cp \
+            caddy:/data/caddy/pki/authorities/local/root.crt "$CA_DIR/root.crt"
+          export CURL_CA_BUNDLE="$CA_DIR/root.crt"
+          deploy/scripts/smoke.sh https://localhost:18443 http://localhost:18104
+
+          "${COMPOSE[@]}" stop postgres
+          health="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/healthz || true)"
+          ready="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/readyz || true)"
+          test "$health" = "200" && test "$ready" = "503"
+          "${COMPOSE[@]}" start postgres
+          for _ in $(seq 1 60); do
+            ready="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/readyz || true)"
+            [ "$ready" = "200" ] && break
+            sleep 1
+          done
+          test "$ready" = "200"
+
+          "${COMPOSE[@]}" stop valkey
+          ready="$(curl -s --cacert "$CA_DIR/root.crt" -o /dev/null -w '%{http_code}' https://localhost:18443/readyz || true)"
+          test "$ready" = "200"
+          "${COMPOSE[@]}" start valkey
+
+          "${COMPOSE[@]}" restart app caddy postgres valkey
+          curl -s --cacert "$CA_DIR/root.crt" --retry 45 --retry-connrefused \
+            --retry-delay 1 https://localhost:18443/readyz > /dev/null
+          deploy/scripts/smoke.sh https://localhost:18443 http://localhost:18104
+          "${COMPOSE[@]}" exec -T -u postgres postgres \
+            psql -U library_ops01 -d library_ops01 -tAc \
+            "SELECT count(*) FROM accounts_user u JOIN circulation_loan l ON l.reader_id = u.id WHERE u.username='ops01_synthetic_reader';" \
+            | tr -d '[:space:]' | grep -qx 1
+      - name: Backup and isolated restore drill
+        run: |
+          deploy/scripts/backup-postgres.sh
+          deploy/scripts/backup-health.sh
+          deploy/scripts/restore-drill.sh
+      - name: Dump local-test diagnostics on failure
+        if: failure()
+        run: |
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 ps -a || true
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 logs --no-color app caddy postgres valkey || true
+          caddy_id="$(docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 ps -q caddy || true)"
+          if [ -n "$caddy_id" ]; then
+            docker inspect --format '{{json .State}}' "$caddy_id" || true
+          fi
+      - name: Stop isolated projects and volumes
+        if: always()
+        run: |
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01 down -v --remove-orphans || true
+          docker compose --env-file deploy/.env.local-test \
+            -f compose.production.yaml -f deploy/compose.local-test.yaml \
+            -p library-ops-01-restore down -v --remove-orphans || true
+
+  deploy:
+    name: Auto-deploy production
+    needs: [quality-gate, production-static, ops-local-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/mvp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://library-system.sr3da.ru
+    steps:
+      - name: Deploy accepted SHA over SSH
+        env:
+          SHA: ${{ github.sha }}
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PRODUCTION_USER: ${{ secrets.PRODUCTION_USER }}
+          PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          PRODUCTION_KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PRODUCTION_HOST:-}" || -z "${PRODUCTION_USER:-}" || -z "${PRODUCTION_SSH_KEY:-}" || -z "${PRODUCTION_KNOWN_HOSTS:-}" ]]; then
+            echo "::notice::Production SSH secrets are not configured in Environment 'production'; skipping auto-deploy."
+            exit 0
+          fi
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "SHA must be 40 lowercase hex characters" >&2
+            exit 1
+          fi
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$PRODUCTION_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$PRODUCTION_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy" "$RUNNER_TEMP/ssh/known_hosts"
+          ssh -i "$RUNNER_TEMP/ssh/id_deploy" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o BatchMode=yes \
+            "${PRODUCTION_USER}@${PRODUCTION_HOST}" \
+            "set -euo pipefail; cd /opt/library; git fetch --prune origin; git checkout --detach '${SHA}'; test \"\$(git rev-parse HEAD)\" = '${SHA}'; OPS_ENV_FILE=/etc/library/ops.env ./deploy/scripts/deploy.sh '${SHA}'"

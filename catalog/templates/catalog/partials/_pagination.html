@@ -1,0 +1,30 @@
+<nav class="mt-6 flex justify-center" aria-label="Страницы каталога">
+  <div class="join flex-wrap justify-center">
+    {% if page_obj.has_previous %}
+      <a href="{% url 'catalog:list' %}?{% if preserved_query %}{{ preserved_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+         hx-get="{% url 'catalog:list' %}?{% if preserved_query %}{{ preserved_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+         hx-target="#catalog-results" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#catalog-indicator"
+         class="join-item btn btn-sm min-h-10 bg-white" aria-label="Предыдущая страница">Назад</a>
+    {% else %}
+      <span class="join-item btn btn-sm btn-disabled min-h-10" aria-disabled="true">Назад</span>
+    {% endif %}
+    {% for number in page_obj.paginator.page_range %}
+      {% if number == page_obj.number %}
+        <span class="join-item btn btn-sm btn-active min-h-10" aria-current="page" aria-label="Страница {{ number }}, текущая">{{ number }}</span>
+      {% else %}
+        <a href="{% url 'catalog:list' %}?{% if preserved_query %}{{ preserved_query }}&{% endif %}page={{ number }}"
+           hx-get="{% url 'catalog:list' %}?{% if preserved_query %}{{ preserved_query }}&{% endif %}page={{ number }}"
+           hx-target="#catalog-results" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#catalog-indicator"
+           class="join-item btn btn-sm min-h-10 bg-white" aria-label="Страница {{ number }}">{{ number }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a href="{% url 'catalog:list' %}?{% if preserved_query %}{{ preserved_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+         hx-get="{% url 'catalog:list' %}?{% if preserved_query %}{{ preserved_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+         hx-target="#catalog-results" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#catalog-indicator"
+         class="join-item btn btn-sm min-h-10 bg-white" aria-label="Следующая страница">Вперёд</a>
+    {% else %}
+      <span class="join-item btn btn-sm btn-disabled min-h-10" aria-disabled="true">Вперёд</span>
+    {% endif %}
+  </div>
+</nav>

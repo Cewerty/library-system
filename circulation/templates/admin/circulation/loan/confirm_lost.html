@@ -1,0 +1,29 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <section class="circ-card" aria-label="Сведения о займе">
+    <dl>
+      <dt>Заём</dt>
+      <dd>№{{ loan.pk }} ({{ loan.get_status_display }})</dd>
+      <dt>Читатель</dt>
+      <dd>{{ loan.reader.username }} — {{ loan.reader.last_name }} {{ loan.reader.first_name }}</dd>
+      <dt>Книга</dt>
+      <dd>{{ loan.copy.book.title }} — {{ loan.copy.inventory_number }}</dd>
+      <dt>Срок возврата</dt>
+      <dd>{{ loan.due_date|date:"d.m.Y" }}</dd>
+    </dl>
+  </section>
+  {% if error_message %}
+    <div class="circ-errors" role="alert">{{ error_message }}</div>
+  {% endif %}
+  <p>
+    Подтвердите, что экземпляр утерян. Заём станет LOST и завершится, экземпляр
+    будет переведён в состояние LOST. Операция выполняется только по POST.
+  </p>
+  <form method="post" action="" class="circ-form">
+    {% csrf_token %}
+    <div class="circ-actions">
+      <button type="submit" class="circ-btn">Подтвердить потерю</button>
+      <a class="circ-btn" href="{% url 'admin:circulation_loan_change' loan.pk %}">Назад к займу</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily OPS-01 PostgreSQL backup (RPO target <= 24h)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=library-backup.service
+
+[Install]
+WantedBy=timers.target

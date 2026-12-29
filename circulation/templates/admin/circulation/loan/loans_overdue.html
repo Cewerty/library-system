@@ -1,0 +1,8 @@
+{% extends "admin/circulation/base.html" %}
+{% block circ_content %}
+  <p class="circ-hint">
+    Показаны только ACTIVE-займы, у которых срок возврата раньше локальной даты клуба
+    ({{ today|date:"d.m.Y" }}).
+  </p>
+  {% include "admin/circulation/loan/_loans_table.html" %}
+{% endblock %}

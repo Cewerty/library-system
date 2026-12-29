@@ -1,0 +1,7 @@
+{% if ui_role %}
+  {% with nav_role=ui_role %}{% include "includes/_navigation_items.html" %}{% endwith %}
+{% elif request.user.is_authenticated %}
+  {% with nav_role=request.user.role.role|default:"reader" %}{% include "includes/_navigation_items.html" %}{% endwith %}
+{% else %}
+  {% with nav_role="anonymous" %}{% include "includes/_navigation_items.html" %}{% endwith %}
+{% endif %}

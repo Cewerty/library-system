@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Вход · Библиотечная система клуба «Среда»{% endblock %}
+
+{% block content %}
+  <div class="mx-auto max-w-xl space-y-5">
+    <header>
+      <p class="editorial-kicker m-0">Читательский билет</p>
+      <h1 class="mt-1.5 text-[clamp(1.75rem,2.5vw,2.25rem)] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">Вход в библиотеку</h1>
+      <p class="mt-2 text-sm text-[var(--ink-secondary)]">Войдите по имени пользователя и паролю. Регистрация открыта для всех посетителей.</p>
+    </header>
+    <section class="editorial-surface p-5 sm:p-7" aria-labelledby="login-title">
+      <h2 id="login-title" class="m-0 text-lg font-bold text-[var(--ink-primary)]">Параметры входа</h2>
+      <div class="mt-4">
+        {% include "accounts/partials/_login_form.html" %}
+      </div>
+      <div class="mt-5 space-y-1.5 border-t border-[var(--rule-hairline)] pt-4 text-sm text-[var(--ink-secondary)]">
+        <p class="m-0">Нет аккаунта? <a href="{% url 'web:accounts:register' %}" class="editorial-link font-semibold">Зарегистрироваться</a></p>
+        <p class="m-0">Забыли пароль? <a href="{% url 'web:accounts:recovery' %}" class="editorial-link font-semibold">Восстановление доступа</a></p>
+      </div>
+    </section>
+  </div>
+{% endblock %}
