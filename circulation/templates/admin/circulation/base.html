@@ -11,7 +11,10 @@
     .circ-table th, .circ-table td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
     .circ-form p { margin-bottom: 1rem; }
     .circ-form label { display: block; font-weight: 600; margin-bottom: .25rem; }
-    .circ-form input[type=text], .circ-form input[type=date], .circ-form select, .circ-form textarea { width: 100%; max-width: 34rem; padding: .45rem; border: 1px solid #9ca3af; border-radius: .25rem; }
+    .circ-form input[type=text], .circ-form input[type=date], .circ-form select, .circ-form textarea { width: 100%; max-width: 34rem; padding: .45rem; border: 1px solid #9ca3af; border-radius: .25rem; background-color: #ffffff; color: #111827; color-scheme: light; }
+    .circ-form select option { background-color: #ffffff; color: #111827; }
+    html.dark .circ-form input[type=text], html.dark .circ-form input[type=date], html.dark .circ-form select, html.dark .circ-form textarea { background-color: #111827; color: #f3f4f6; border-color: #374151; color-scheme: dark; }
+    html.dark .circ-form select option { background-color: #111827; color: #f3f4f6; }
     .circ-form ul { list-style: disc; padding-left: 1.25rem; }
     .circ-form ul label { display: inline; font-weight: 400; }
     .circ-form .helptext { display: block; font-size: .9rem; opacity: .85; margin-top: .25rem; }

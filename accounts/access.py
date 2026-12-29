@@ -52,10 +52,10 @@ def login_url() -> str:
 
 
 def landing_url_for_user(user: User) -> str:
-    role = get_user_role(user)
-    if role is None or role == UserRole.Role.READER.value:
-        return "/account/"
-    return "/admin/"
+    """Return default landing URL for the JWT user contour (/auth/login/)."""
+
+    del user
+    return "/account/"
 
 
 def resolve_request_jwt(request: HttpRequest) -> tuple[User | None, str]:

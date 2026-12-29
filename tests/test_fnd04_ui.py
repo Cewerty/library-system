@@ -46,15 +46,23 @@ def _request_with_user(path: str = "/missing/") -> HttpRequest:
 
 
 @pytest.mark.parametrize(
-    ("role", "expected", "unexpected"),
+    ("role", "expected_links", "unexpected_links"),
     [
-        ("anonymous", "/auth/login/", "/auth/session/logout/"),
-        ("reader", "/account/", "/auth/register/"),
-        ("librarian", "/admin/", "/account/"),
-        ("admin", "/admin/", "/account/"),
+        (
+            "anonymous",
+            ("/auth/login/", "/auth/register/"),
+            ("/auth/session/logout/", "/account/", "/admin/"),
+        ),
+        ("reader", ("/account/",), ("/auth/register/", "/admin/")),
+        ("librarian", ("/account/", "/admin/"), ("/auth/register/",)),
+        ("admin", ("/account/", "/admin/"), ("/auth/register/",)),
     ],
 )
-def test_navigation_renders_role_controls(role: str, expected: str, unexpected: str) -> None:
+def test_navigation_renders_role_controls(
+    role: str,
+    expected_links: tuple[str, ...],
+    unexpected_links: tuple[str, ...],
+) -> None:
     request = _request_with_user("/")
     content = force_str(
         render_to_string(
@@ -63,10 +71,11 @@ def test_navigation_renders_role_controls(role: str, expected: str, unexpected: 
             request=request,
         )
     )
-    assert expected in content
-    assert unexpected not in content
+    for expected in expected_links:
+        assert expected in content
+    for unexpected in unexpected_links:
+        assert unexpected not in content
     if role == "anonymous":
-        assert "/auth/register/" in content
         assert 'action="/auth/session/logout/"' not in content
     else:
         assert 'method="post" action="/auth/session/logout/"' in content
