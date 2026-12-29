@@ -304,3 +304,47 @@ jobs:
           docker compose --env-file deploy/.env.local-test \
             -f compose.production.yaml -f deploy/compose.local-test.yaml \
             -p library-ops-01-restore down -v --remove-orphans || true
+
+  deploy:
+    name: Auto-deploy production
+    needs: [quality-gate, production-static, ops-local-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/mvp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://library-system.sr3da.ru
+    steps:
+      - name: Deploy accepted SHA over SSH
+        env:
+          SHA: ${{ github.sha }}
+          PRODUCTION_HOST: ${{ secrets.PRODUCTION_HOST }}
+          PRODUCTION_USER: ${{ secrets.PRODUCTION_USER }}
+          PRODUCTION_SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          PRODUCTION_KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PRODUCTION_HOST:-}" || -z "${PRODUCTION_USER:-}" || -z "${PRODUCTION_SSH_KEY:-}" || -z "${PRODUCTION_KNOWN_HOSTS:-}" ]]; then
+            echo "::notice::Production SSH secrets are not configured in Environment 'production'; skipping auto-deploy."
+            exit 0
+          fi
+          if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "SHA must be 40 lowercase hex characters" >&2
+            exit 1
+          fi
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$PRODUCTION_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$PRODUCTION_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy" "$RUNNER_TEMP/ssh/known_hosts"
+          ssh -i "$RUNNER_TEMP/ssh/id_deploy" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o BatchMode=yes \
+            "${PRODUCTION_USER}@${PRODUCTION_HOST}" \
+            "set -euo pipefail; cd /opt/library; git fetch --prune origin; git checkout --detach '${SHA}'; test \"\$(git rev-parse HEAD)\" = '${SHA}'; OPS_ENV_FILE=/etc/library/ops.env ./deploy/scripts/deploy.sh '${SHA}'"

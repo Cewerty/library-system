@@ -154,12 +154,15 @@ deploy/scripts/check-env.sh deploy/.env.production
 
 ## 5. Контролируемый deploy и миграции
 
-Активный workflow: `.github/workflows/deploy-production.yml` (ручной запуск
-`workflow_dispatch` с 40-hex SHA; требует настроенный GitHub Environment
-`production` с protection rules и секретами `PRODUCTION_HOST`,
-`PRODUCTION_USER`, `PRODUCTION_SSH_KEY`, `PRODUCTION_KNOWN_HOSTS`). В PR
-deployment secrets недоступны; workflow не запускается на PR, внешние Actions
-не используются (при добавлении — только полный SHA commit).
+Автоматический деплой: job `deploy` в `.github/workflows/ci.yml` запускается
+после успешного прохождения `quality-gate`, `production-static` и
+`ops-local-test` на `push` в `integration/mvp` (без опасного `workflow_run`).
+Ручной деплой/откат по 40-hex SHA: `.github/workflows/deploy-production.yml`
+(`workflow_dispatch`). Оба используют GitHub Environment `production` и секреты
+`PRODUCTION_HOST`, `PRODUCTION_USER`, `PRODUCTION_SSH_KEY`,
+`PRODUCTION_KNOWN_HOSTS`. Если секреты ещё не заданы, auto-deploy пропускается
+с предупреждением `::notice::`. В PR deployment secrets недоступны; внешние
+Actions не используются (при добавлении — только полный SHA commit).
 
 Дополнительные one-shot команды эксплуатации:
 

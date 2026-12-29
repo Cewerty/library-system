@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "Accepted integration/mvp commit SHA (40 lowercase hex)"
+        description: "Accepted integration/mvp commit SHA (40 lowercase hex, for manual deploy/rollback)"
         required: true
         type: string
 
