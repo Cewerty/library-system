@@ -37,5 +37,6 @@
 | [0021](0021-local-only-backup-risk-acceptance.md) | Временное принятие риска локального backup PostgreSQL без off-site | Accepted | 29-12-2026 |
 | [0022](0022-postgresql-russian-fts-and-trgm.md) | Полнотекстовый и нечёткий поиск на русском языке в PostgreSQL 18 (russian FTS + pg_trgm) | Accepted | 29-12-2026 |
 | [0023](0023-college-directory-sync-ports-and-adapters.md) | Синхронизация справочника подразделений и групп колледжа (Ports & Adapters, pybreaker, tenacity) | Accepted | 29-12-2026 |
+| [0024](0024-book-covers-media-subsystem.md) | Подсистема хранения, трансформации и доставки обложек книг (Media & CDN) | Proposed | 29-12-2026 |
 
 Открытые архитектурные вопросы A-OPEN-01..06 находятся в [ARCHITECTURE.md](../ARCHITECTURE.md). Их перечисление здесь не означает принятие решения. Продуктовые решения DEC-01..07 зафиксированы в [PRD](../PRD.md).
