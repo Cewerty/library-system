@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -24,7 +25,7 @@ from django.http import (
 )
 from django.shortcuts import redirect, render
 from django.template.response import TemplateResponse
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils.cache import add_never_cache_headers
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -319,6 +320,54 @@ class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeS
         del request, extra_context
         raise PermissionDenied("Direct password change is disabled in Admin.")
 
+    def _sidebar_item(
+        self,
+        request: HttpRequest,
+        *,
+        title: str,
+        url_name: str,
+        icon: str,
+        has_permission: bool = True,
+        prefix_match: bool = False,
+        extra_active_match: Callable[[str, str], bool] | None = None,
+    ) -> dict[str, Any] | None:
+        if not has_permission:
+            return None
+        try:
+            link = reverse(url_name, current_app=self.name)
+        except NoReverseMatch:
+            return None
+        if extra_active_match is not None:
+            active = extra_active_match(request.path, link)
+        elif prefix_match:
+            active = request.path.startswith(link)
+        else:
+            active = request.path == link
+        return {
+            "title": title,
+            "link": link,
+            "icon": icon,
+            "has_permission": True,
+            "active": active,
+        }
+
+    def _sidebar_group(
+        self,
+        title: str,
+        candidates: list[dict[str, Any] | None],
+        *,
+        separator: bool = False,
+    ) -> dict[str, Any] | None:
+        items = [item for item in candidates if item is not None]
+        if not items:
+            return None
+        return {
+            "title": title,
+            "separator": separator,
+            "collapsible": False,
+            "items": items,
+        }
+
     def get_sidebar_list(self, request: HttpRequest) -> list[dict[str, Any]]:
         groups: list[dict[str, Any]] = list(super().get_sidebar_list(request))
         staff_user = resolve_admin_staff_user(request)
@@ -327,20 +376,151 @@ class ProtectedAdminSite(UnfoldAdminSite):  # pyright: ignore[reportMissingTypeS
         role = role_for_user_id(int(staff_user.pk))
         if role not in ADMIN_STAFF_ROLES:
             return groups
-        groups.append(
-            {
-                "title": "Аккаунты",
-                "items": [
-                    {
-                        "title": "Код восстановления",
-                        "link": reverse("admin:accounts_user_recovery_code"),
-                        "icon": "key",
-                        "has_permission": True,
-                        "active": request.path == reverse("admin:accounts_user_recovery_code"),
-                    }
+
+        def _is_loan_list_or_change(path: str, base_link: str) -> bool:
+            return path == base_link or (path.startswith(base_link) and path.endswith("/change/"))
+
+        planned_groups = [
+            self._sidebar_group(
+                "Выдача и возврат",
+                [
+                    self._sidebar_item(
+                        request,
+                        title="Выдача займа",
+                        url_name="admin:circulation_loan_issue",
+                        icon="outbound",
+                        has_permission=staff_user.has_perm("circulation.add_loan"),
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Активные займы",
+                        url_name="admin:circulation_loan_active",
+                        icon="menu_book",
+                        has_permission=staff_user.has_perm("circulation.view_loan"),
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Просроченные займы",
+                        url_name="admin:circulation_loan_overdue",
+                        icon="warning",
+                        has_permission=staff_user.has_perm("circulation.view_loan"),
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Поиск читателя",
+                        url_name="admin:circulation_loan_reader_lookup",
+                        icon="person_search",
+                        has_permission=staff_user.has_perm("circulation.view_loan"),
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Все займы",
+                        url_name="admin:circulation_loan_changelist",
+                        icon="list_alt",
+                        has_permission=staff_user.has_perm("circulation.view_loan"),
+                        extra_active_match=_is_loan_list_or_change,
+                    ),
                 ],
-            }
-        )
+            ),
+            self._sidebar_group(
+                "Каталог",
+                [
+                    self._sidebar_item(
+                        request,
+                        title="Книги",
+                        url_name="admin:catalog_book_changelist",
+                        icon="book",
+                        has_permission=staff_user.has_perm("catalog.view_book"),
+                        prefix_match=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Экземпляры",
+                        url_name="admin:catalog_bookcopy_changelist",
+                        icon="inventory_2",
+                        has_permission=staff_user.has_perm("catalog.view_bookcopy"),
+                        prefix_match=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Авторы",
+                        url_name="admin:catalog_author_changelist",
+                        icon="group",
+                        has_permission=staff_user.has_perm("catalog.view_author"),
+                        prefix_match=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Категории",
+                        url_name="admin:catalog_category_changelist",
+                        icon="category",
+                        has_permission=staff_user.has_perm("catalog.view_category"),
+                        prefix_match=True,
+                    ),
+                ],
+                separator=True,
+            ),
+            self._sidebar_group(
+                "Аккаунты",
+                [
+                    self._sidebar_item(
+                        request,
+                        title="Код восстановления",
+                        url_name="admin:accounts_user_recovery_code",
+                        icon="key",
+                        has_permission=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Пользователи",
+                        url_name="admin:accounts_user_changelist",
+                        icon="manage_accounts",
+                        has_permission=staff_user.has_perm("accounts.view_user"),
+                        prefix_match=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Роли пользователей",
+                        url_name="admin:accounts_userrole_changelist",
+                        icon="admin_panel_settings",
+                        has_permission=staff_user.has_perm("accounts.view_userrole"),
+                        prefix_match=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Коды восстановления",
+                        url_name="admin:accounts_recoverycode_changelist",
+                        icon="pin",
+                        has_permission=staff_user.has_perm("accounts.view_recoverycode"),
+                        prefix_match=True,
+                    ),
+                    self._sidebar_item(
+                        request,
+                        title="Refresh-сессии",
+                        url_name="admin:accounts_refreshsession_changelist",
+                        icon="devices",
+                        has_permission=staff_user.has_perm("accounts.view_refreshsession"),
+                        prefix_match=True,
+                    ),
+                ],
+                separator=True,
+            ),
+            self._sidebar_group(
+                "Аудит",
+                [
+                    self._sidebar_item(
+                        request,
+                        title="Журнал аудита",
+                        url_name="admin:audit_auditevent_changelist",
+                        icon="history",
+                        has_permission=staff_user.has_perm("audit.view_auditevent"),
+                        prefix_match=True,
+                    ),
+                ],
+                separator=True,
+            ),
+        ]
+        groups.extend(group for group in planned_groups if group is not None)
         return groups
 
 

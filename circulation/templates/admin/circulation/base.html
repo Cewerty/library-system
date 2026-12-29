@@ -3,18 +3,29 @@
   {{ block.super }}
   <style>
     .circ-wrap { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
-    .circ-nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1.25rem; }
-    .circ-nav a { text-decoration: underline; }
+    .circ-wrap h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.25; margin: 0 0 .5rem; }
+    .circ-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; padding-bottom: .75rem; border-bottom: 1px solid #e5e7eb; }
+    .circ-nav a { display: inline-flex; align-items: center; padding: .4rem .8rem; border-radius: .375rem; border: 1px solid #d1d5db; font-size: .875rem; font-weight: 500; text-decoration: none; color: #374151; background: #ffffff; transition: background-color .12s, border-color .12s; }
+    .circ-nav a:hover { background: #f3f4f6; border-color: #9ca3af; }
+    .circ-nav a[aria-current="page"] { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
     .circ-card { border: 1px solid #d1d5db; border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; }
-    .circ-table-wrap { overflow-x: auto; }
-    .circ-table { width: 100%; border-collapse: collapse; }
-    .circ-table th, .circ-table td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    .circ-table-wrap { overflow-x: auto; margin-top: 1rem; border: 1px solid #e5e7eb; border-radius: .5rem; background: #ffffff; }
+    .circ-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    .circ-table caption { caption-side: top; text-align: left; padding: .75rem 1rem; font-size: .8125rem; font-weight: 600; color: #6b7280; border-bottom: 1px solid #e5e7eb; }
+    .circ-table thead th { text-align: left; padding: .65rem .9rem; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #4b5563; background: #f9fafb; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    .circ-table tbody td { text-align: left; padding: .75rem .9rem; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
+    .circ-table tbody tr:last-child td { border-bottom: none; }
+    .circ-table tbody tr:hover { background: #f9fafb; }
+    .circ-id-link { color: #6d28d9; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+    .circ-subtext { display: block; font-size: .8125rem; color: #6b7280; }
+    .circ-badge { display: inline-flex; align-items: center; padding: .15rem .55rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+    .circ-badge-muted { background: #f3f4f6; color: #4b5563; }
+    .circ-badge-danger { background: #fee2e2; color: #991b1b; }
+    .circ-row-actions { display: flex; flex-wrap: wrap; gap: .375rem; min-width: 11rem; }
     .circ-form p { margin-bottom: 1rem; }
     .circ-form label { display: block; font-weight: 600; margin-bottom: .25rem; }
     .circ-form input[type=text], .circ-form input[type=date], .circ-form select, .circ-form textarea { width: 100%; max-width: 34rem; padding: .45rem; border: 1px solid #9ca3af; border-radius: .25rem; background-color: #ffffff; color: #111827; color-scheme: light; }
     .circ-form select option { background-color: #ffffff; color: #111827; }
-    html.dark .circ-form input[type=text], html.dark .circ-form input[type=date], html.dark .circ-form select, html.dark .circ-form textarea { background-color: #111827; color: #f3f4f6; border-color: #374151; color-scheme: dark; }
-    html.dark .circ-form select option { background-color: #111827; color: #f3f4f6; }
     .circ-form ul { list-style: disc; padding-left: 1.25rem; }
     .circ-form ul label { display: inline; font-weight: 400; }
     .circ-form .helptext { display: block; font-size: .9rem; opacity: .85; margin-top: .25rem; }
@@ -22,22 +33,56 @@
     .circ-errors { border: 1px solid #b91c1c; border-radius: .25rem; padding: .75rem; margin-bottom: 1rem; color: #b91c1c; }
     .circ-error-list { list-style: disc; padding-left: 1.25rem; }
     .circ-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-    .circ-btn { display: inline-block; padding: .5rem .9rem; border: 1px solid #374151; border-radius: .25rem; cursor: pointer; background: transparent; color: inherit; text-decoration: none; }
-    .circ-hint { opacity: .85; margin-top: .25rem; }
+    .circ-btn, .circ-btn-sm { display: inline-flex; align-items: center; justify-content: center; border-radius: .375rem; border: 1px solid #9ca3af; cursor: pointer; background: #ffffff; color: #111827; text-decoration: none; font-weight: 500; white-space: nowrap; transition: background-color .12s, border-color .12s; }
+    .circ-btn { padding: .5rem .95rem; font-size: .875rem; }
+    .circ-btn-sm { padding: .3rem .65rem; font-size: .8125rem; }
+    .circ-btn:hover, .circ-btn-sm:hover { background: #f3f4f6; border-color: #6b7280; }
+    .circ-btn-primary { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    .circ-btn-primary:hover { background: #6d28d9; border-color: #6d28d9; color: #ffffff; }
+    .circ-btn-danger { color: #b91c1c; border-color: #fca5a5; }
+    .circ-btn-danger:hover { background: #fee2e2; border-color: #f87171; }
+    .circ-hint { font-size: .875rem; opacity: .85; margin: .25rem 0 1rem; }
     .circ-messages { list-style: none; padding: 0; margin: 0 0 1rem; }
     .circ-messages li { border: 1px solid currentColor; border-radius: .25rem; padding: .5rem .75rem; margin-bottom: .5rem; }
-    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .circ-btn:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    html.dark .circ-nav { border-bottom-color: #374151; }
+    html.dark .circ-nav a { background: #111827; border-color: #374151; color: #e5e7eb; }
+    html.dark .circ-nav a:hover { background: #1f2937; border-color: #4b5563; }
+    html.dark .circ-nav a[aria-current="page"] { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    html.dark .circ-card { border-color: #374151; }
+    html.dark .circ-table-wrap { border-color: #374151; background: #0f172a; }
+    html.dark .circ-table caption { color: #9ca3af; border-bottom-color: #1f2937; }
+    html.dark .circ-table thead th { color: #9ca3af; background: #111827; border-bottom-color: #374151; }
+    html.dark .circ-table tbody td { border-bottom-color: #1f2937; }
+    html.dark .circ-table tbody tr:hover { background: #111827; }
+    html.dark .circ-id-link { color: #c4b5fd; }
+    html.dark .circ-subtext { color: #9ca3af; }
+    html.dark .circ-badge-muted { background: #1f2937; color: #cbd5e1; }
+    html.dark .circ-badge-danger { background: #450a0a; color: #fca5a5; }
+    html.dark .circ-form input[type=text], html.dark .circ-form input[type=date], html.dark .circ-form select, html.dark .circ-form textarea { background-color: #111827; color: #f3f4f6; border-color: #374151; color-scheme: dark; }
+    html.dark .circ-form select option { background-color: #111827; color: #f3f4f6; }
+    html.dark .circ-btn, html.dark .circ-btn-sm { background: #111827; border-color: #4b5563; color: #f3f4f6; }
+    html.dark .circ-btn:hover, html.dark .circ-btn-sm:hover { background: #1f2937; border-color: #6b7280; }
+    html.dark .circ-btn-primary { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    html.dark .circ-btn-primary:hover { background: #6d28d9; border-color: #6d28d9; }
+    html.dark .circ-btn-danger { color: #fca5a5; border-color: #7f1d1d; background: #111827; }
+    html.dark .circ-btn-danger:hover { background: #450a0a; border-color: #991b1b; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .circ-btn:focus-visible, .circ-btn-sm:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
     @media (max-width: 640px) { .circ-wrap { padding: .75rem; } }
   </style>
 {% endblock %}
 {% block content %}
   <div class="circ-wrap">
+    {% url 'admin:circulation_loan_issue' as nav_issue %}
+    {% url 'admin:circulation_loan_reader_lookup' as nav_lookup %}
+    {% url 'admin:circulation_loan_active' as nav_active %}
+    {% url 'admin:circulation_loan_overdue' as nav_overdue %}
+    {% url 'admin:circulation_loan_changelist' as nav_all %}
     <nav class="circ-nav" aria-label="Раздел выдачи и возврата">
-      <a href="{% url 'admin:circulation_loan_issue' %}">Выдача займа</a>
-      <a href="{% url 'admin:circulation_loan_reader_lookup' %}">Поиск читателя</a>
-      <a href="{% url 'admin:circulation_loan_active' %}">Активные займы</a>
-      <a href="{% url 'admin:circulation_loan_overdue' %}">Просроченные займы</a>
-      <a href="{% url 'admin:circulation_loan_changelist' %}">Все займы</a>
+      <a href="{{ nav_issue }}"{% if request.path == nav_issue %} aria-current="page"{% endif %}>Выдача займа</a>
+      <a href="{{ nav_lookup }}"{% if request.path == nav_lookup %} aria-current="page"{% endif %}>Поиск читателя</a>
+      <a href="{{ nav_active }}"{% if request.path == nav_active %} aria-current="page"{% endif %}>Активные займы</a>
+      <a href="{{ nav_overdue }}"{% if request.path == nav_overdue %} aria-current="page"{% endif %}>Просроченные займы</a>
+      <a href="{{ nav_all }}"{% if request.path == nav_all %} aria-current="page"{% endif %}>Все займы</a>
     </nav>
     <h1>{% block circ_title %}{{ title }}{% endblock %}</h1>
     {% block circ_content %}{% endblock %}
