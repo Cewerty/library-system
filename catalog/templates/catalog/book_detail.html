@@ -7,7 +7,7 @@
     <p class="m-0 text-sm"><a href="{% url 'catalog:list' %}" class="editorial-link font-semibold">← Назад в каталог</a></p>
     <article class="editorial-surface overflow-hidden" aria-labelledby="book-detail-title">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--rule-hairline)] bg-[var(--paper-recessed)]/65 px-5 py-3.5 text-sm">
-        <span class="editorial-kicker text-[var(--ink-secondary)]">{{ book.category_name }}</span>
+        <span class="text-xs font-semibold tracking-wide text-[var(--ink-secondary)]">{{ book.category_name }}</span>
         {% if available_count > 0 %}
           <span class="badge avail-yes tabular h-auto gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="size-3.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>
