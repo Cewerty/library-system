@@ -91,21 +91,24 @@ def _safe_next(request: HttpRequest, candidate: str | None) -> str | None:
     return None
 
 
-def _directory_suggestions() -> tuple[tuple[str, ...], tuple[str, ...]]:
+def _directory_suggestions() -> tuple[tuple[str, ...], tuple[str, ...], list[dict[str, str]]]:
     try:
         divisions = tuple(
             CollegeDivision.objects.filter(is_active=True)
             .order_by("name", "id")
             .values_list("name", flat=True)
         )
-        groups = tuple(
+        group_rows = list(
             CollegeGroup.objects.filter(is_active=True)
+            .select_related("division")
             .order_by("name", "id")
-            .values_list("name", flat=True)
+            .values_list("name", "division__name")
         )
     except DatabaseError:
-        return (), ()
-    return divisions, groups
+        return (), (), []
+    groups = tuple(name for name, _ in group_rows)
+    group_entries = [{"name": name, "division": div_name or ""} for name, div_name in group_rows]
+    return divisions, groups, group_entries
 
 
 @require_http_methods(["GET", "POST"])
@@ -141,11 +144,12 @@ def register_view(request: HttpRequest) -> HttpResponse:
                 return _no_store(redirect(target))
     else:
         form = RegistrationForm()
-    divisions, groups = _directory_suggestions()
+    divisions, groups, group_entries = _directory_suggestions()
     context: dict[str, Any] = {
         "form": form,
         "college_divisions": divisions,
         "college_groups": groups,
+        "college_group_entries": group_entries,
     }
     return _render_auth(
         request,

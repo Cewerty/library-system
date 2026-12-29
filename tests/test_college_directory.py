@@ -276,6 +276,8 @@ def test_sync_upserts_links_deactivates_and_renders_datalist() -> None:
     html = response.content.decode("utf-8")
     assert 'id="college-divisions-list"' in html
     assert "№3, Захарова, 12" in html
+    assert "Отделение / корпус" in html
     assert 'id="college-groups-list"' in html
+    assert 'id="college-groups-data"' in html
     assert "БД-24/9" in html
     assert "БД-25/9" not in html

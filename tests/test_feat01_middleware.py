@@ -194,6 +194,7 @@ def test_invalid_csrf_still_consumes_exactly_one_attempt_before_csrf(
     assert limited.status_code == 429
     assert limited["Retry-After"] == "60"
 
+    monkeypatch.setattr("accounts.views._directory_suggestions", lambda: ((), (), ()))
     register_page = client.get("/auth/register/", secure=True)
     assert register_page.status_code == 200
     first_register = client.post("/auth/register/", {"username": "bob"}, secure=True)

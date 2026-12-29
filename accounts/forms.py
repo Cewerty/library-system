@@ -75,10 +75,14 @@ class RegistrationForm(forms.Form):
     )
     faculty = forms.CharField(
         max_length=255,
-        label="Факультет",
-        error_messages={"required": "Укажите факультет."},
+        label="Отделение / корпус",
+        error_messages={"required": "Укажите отделение или корпус."},
         widget=forms.TextInput(
-            attrs={"autocomplete": "organization", "list": "college-divisions-list"}
+            attrs={
+                "autocomplete": "organization",
+                "list": "college-divisions-list",
+                "data-action": "input->directory-filter#filter change->directory-filter#filter",
+            }
         ),
     )
     group = forms.CharField(

@@ -24,7 +24,7 @@ def test_privacy_policy_page_renders_operator_and_uz4_details() -> None:
 
 def test_register_page_and_footer_link_to_privacy_lightbox() -> None:
     client = Client()
-    with patch("accounts.views._directory_suggestions", return_value=((), ())):
+    with patch("accounts.views._directory_suggestions", return_value=((), (), ())):
         response = client.get(reverse("web:accounts:register"))
 
     assert response.status_code == 200
