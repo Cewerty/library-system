@@ -2,6 +2,7 @@ set windows-shell := ["cmd.exe", "/c"]
 set dotenv-load := true
 
 npm := if os() == "windows" { "npm.cmd" } else { "npm" }
+pytest_workers := env("PYTEST_WORKERS", "4")
 
 default:
     @just --list
@@ -72,13 +73,18 @@ playwright-demo: build-frontend
 # Fast local gate that does not need PostgreSQL/Valkey.
 check: lint typecheck typecheck-js django-check migrations-check build-frontend check-logs
 
-# Full test suite (integration tests require real PostgreSQL/Valkey).
+# Full test suite: parallel non-serial tests + serial Valkey/canonical-DB tests with combined coverage.
 test:
-    uv run pytest --cov=accounts --cov=catalog --cov=circulation --cov=audit --cov=config --cov=web --cov-branch --cov-report=term-missing
+    uv run pytest --ds=config.settings.test -n {{pytest_workers}} --dist loadscope -m "not serial" --cov=accounts --cov=catalog --cov=circulation --cov=audit --cov=config --cov=web --cov-branch --cov-fail-under=0 --cov-report=
+    uv run pytest --ds=config.settings.test -m serial --cov=accounts --cov=catalog --cov=circulation --cov=audit --cov=config --cov=web --cov-branch --cov-append --cov-report=term-missing
+
+# Fast local integration iteration (reuses worker DBs, skips coverage and serial tests).
+test-fast:
+    uv run pytest --ds=config.settings.test -n {{pytest_workers}} --dist loadscope --reuse-db --no-cov -m "not serial"
 
 # Unit tests only, for machines without Compose runtime.
 test-unit:
-    uv run pytest -m unit --cov=config --cov=web --cov-branch --cov-report=term-missing
+    uv run pytest --ds=config.settings.test -m unit --cov=config --cov=web --cov-branch --cov-report=term-missing
 
 # Start isolated PostgreSQL 18 and Valkey 9.2 for this Compose project.
 compose-up:

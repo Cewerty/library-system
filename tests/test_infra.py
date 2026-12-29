@@ -10,6 +10,7 @@ from config.env import get_settings
 
 
 @pytest.mark.integration
+@pytest.mark.serial
 @pytest.mark.django_db
 def test_real_postgresql_18_connection() -> None:
     assert connection.vendor == "postgresql"

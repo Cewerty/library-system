@@ -559,6 +559,7 @@ def test_valkey_outage_fails_closed_for_auth_while_health_ready_and_catalog_stay
         broken_limiter.close()
 
 
+@pytest.mark.serial
 @pytest.mark.django_db(transaction=True)
 def test_committed_data_survives_new_application_process_and_restart() -> None:
     username = f"qa_restart_{uuid4().hex[:10]}"

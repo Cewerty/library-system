@@ -3,11 +3,13 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from functools import lru_cache
 from typing import Any
 from uuid import UUID
 
 import jwt
 import pytest
+from django.conf import settings as django_settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.hashers import make_password
 from django.test import Client
@@ -136,6 +138,12 @@ def registration_data(**overrides: str) -> dict[str, str]:
     return data
 
 
+@lru_cache(maxsize=64)
+def _cached_qa_password_hash(password: str, hashers: tuple[str, ...]) -> str:
+    del hashers
+    return make_password(password)
+
+
 def make_qa_user(
     *,
     username: str,
@@ -164,7 +172,7 @@ def make_qa_user(
         is_staff=is_staff,
         is_superuser=is_superuser,
         auth_version=auth_version,
-        password=make_password(password),
+        password=_cached_qa_password_hash(password, tuple(django_settings.PASSWORD_HASHERS)),
     )
     user.save()
     if role is not None:

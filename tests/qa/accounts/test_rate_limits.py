@@ -742,6 +742,7 @@ def test_valkey_timeout_fails_closed_without_lua_retry_and_sessions_still_work(
             raw.close()
 
 
+@pytest.mark.serial
 @pytest.mark.django_db
 def test_valkey_oom_noeviction_fails_closed_without_lua_retry_and_sessions_work(
     settings: Any,

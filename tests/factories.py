@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import itertools
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from uuid import UUID, uuid4
 
+from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.utils import timezone
 
 from accounts.models import User, UserRole
@@ -13,6 +16,17 @@ from circulation.models import Loan, ReturnIdempotencyRecord
 _counter = itertools.count(1)
 
 SYNTHETIC_PASSWORD = "synthetic-test-password-2026"
+
+
+@lru_cache(maxsize=64)
+def _cached_password_hash(password: str, hashers: tuple[str, ...]) -> str:
+    del hashers
+    return make_password(password)
+
+
+def cached_password_hash(password: str) -> str:
+    """Return a real configured-hasher digest cached per password and hasher config."""
+    return _cached_password_hash(password, tuple(settings.PASSWORD_HASHERS))
 
 
 def make_user(
@@ -40,8 +54,8 @@ def make_user(
         is_active=is_active,
         is_staff=is_staff,
         auth_version=auth_version,
+        password=cached_password_hash(password),
     )
-    user.set_password(password)
     user.save()
     if role is not None:
         UserRole.objects.create(user=user, role=role)
